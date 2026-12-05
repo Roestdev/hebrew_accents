@@ -23,7 +23,7 @@ use std::fmt;
 /// let conjunctive = HebrewAccent::Prose(ProseAccent::Munach);
 /// assert_eq!(conjunctive.tier(), None);
 /// ```
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(u8)]
 pub enum Tier {
     /// Primary disjunctive tier — creates major clause/phrasal breaks
@@ -336,5 +336,120 @@ mod tests {
         let hash2 = h2.finish();
 
         assert_eq!(hash1, hash2);
+    }
+}
+
+#[cfg(test)]
+mod test_derived_traits {
+    use super::*;
+
+    /// All variants, in declaration order — no strum needed, the enum is
+    const ALL: [Tier; 4] = [Tier::Tier1, Tier::Tier2, Tier::Tier3, Tier::Tier4];
+
+    #[test]
+    fn discriminants_are_consecutive_from_one() {
+        // repr(u8) with explicit start — group numbers for future extension
+        assert_eq!(Tier::Tier1 as u8, 1);
+        assert_eq!(Tier::Tier2 as u8, 2);
+        assert_eq!(Tier::Tier3 as u8, 3);
+        assert_eq!(Tier::Tier4 as u8, 4);
+    }
+
+    #[test]
+    fn debug_output_is_variant_name() {
+        assert_eq!(format!("{:?}", Tier::Tier1), "Tier1");
+        assert_eq!(format!("{:?}", Tier::Tier2), "Tier2");
+        assert_eq!(format!("{:?}", Tier::Tier3), "Tier3");
+        assert_eq!(format!("{:?}", Tier::Tier4), "Tier4");
+    }
+
+    #[test]
+    fn clone_is_equal_to_original() {
+        for tier in ALL {
+            let cloned = tier.clone();
+            assert_eq!(cloned, tier);
+        }
+    }
+
+    #[test]
+    fn copy_leaves_original_usable() {
+        let original = Tier::Tier2;
+        let copied = original; // compiles only with Copy
+
+        assert_eq!(copied, Tier::Tier2);
+        assert_eq!(original, Tier::Tier2);
+    }
+
+    #[test]
+    fn equality_is_reflexive_symmetric_transitive() {
+        for &a in ALL.iter() {
+            assert_eq!(a, a); // reflexivity
+            for &b in ALL.iter() {
+                assert_eq!(a == b, b == a); // symmetry
+                for &c in ALL.iter() {
+                    if a == b && b == c {
+                        assert_eq!(a, c); // transitivity
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn distinct_tiers_are_not_equal() {
+        for &a in ALL.iter() {
+            for &b in ALL.iter() {
+                if a as u8 != b as u8 {
+                    assert_ne!(a, b, "{a:?} and {b:?} must differ");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn equality_matches_discriminant() {
+        for &a in ALL.iter() {
+            for &b in ALL.iter() {
+                assert_eq!(a == b, a as u8 == b as u8);
+            }
+        }
+    }
+
+    #[test]
+    fn hash_agrees_with_equality() {
+        use std::collections::hash_map::DefaultHasher;
+        use std::hash::{Hash, Hasher};
+
+        let hash = |t: Tier| {
+            let mut hasher = DefaultHasher::new();
+            t.hash(&mut hasher);
+            hasher.finish()
+        };
+
+        // Equal values MUST hash equally — the core Hash contract.
+        for &a in ALL.iter() {
+            for &b in ALL.iter() {
+                if a == b {
+                    assert_eq!(hash(a), hash(b), "{a:?} vs {b:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn works_as_hash_set_key() {
+        use std::collections::HashSet;
+
+        let set: HashSet<Tier> = ALL.into_iter().collect();
+        assert_eq!(set.len(), 4);
+        for tier in ALL {
+            assert!(set.contains(&tier));
+        }
+    }
+
+    #[test]
+    fn trait_bounds_hold() {
+        fn assert_traits<T: std::fmt::Debug + Clone + Copy + PartialEq + Eq + std::hash::Hash>() {}
+        assert_traits::<Tier>();
     }
 }

@@ -3,7 +3,7 @@
 // TODO test_impl
 use std::fmt;
 
-use crate::mark::StressPosition;
+use crate::mark::{MarkMetaData, StressPosition};
 
 /// Public-facing representation of a cantillation mark
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
@@ -138,7 +138,7 @@ impl fmt::Display for CantillationMarkPlacement {
 ///
 /// Both are compile-time properties of the accent type, not runtime properties
 /// of individual word instances.
-#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
 pub enum CantillationMarkStressPosition {
     /// On the stressed syllable
     /// The accent mark sits directly on the stressed syllable
@@ -176,6 +176,15 @@ impl From<StressPosition> for Option<CantillationMarkStressPosition> {
     }
 }
 
+impl From<&MarkMetaData> for CantillationMark {
+    fn from(info: &MarkMetaData) -> Self {
+        CantillationMark {
+            symbol: info.symbol,
+            placement: info.position.into(),
+            stress_position: info.stress_position.into(),
+        }
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

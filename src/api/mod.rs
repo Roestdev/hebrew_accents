@@ -1,8 +1,8 @@
-mod accent_category;
 mod accent_kind;
 mod accent_trait;
 mod alternate_names;
 mod cantillation_mark;
+mod category;
 mod compound_type;
 mod contains;
 mod context;
@@ -16,13 +16,13 @@ mod pseudo;
 mod sentence_context;
 mod tier;
 
-pub use accent_category::AccentCategory;
 pub use accent_kind::AccentKind;
 pub use accent_trait::Accent;
 pub use alternate_names::AlternateNames;
 pub use cantillation_mark::CantillationMark;
 pub use cantillation_mark::CantillationMarkPlacement;
 pub use cantillation_mark::CantillationMarkStressPosition;
+pub use category::AccentCategory;
 pub use compound_type::CompoundType;
 pub use context::Context;
 pub use functions::{cantillation_example, try_derive_context};

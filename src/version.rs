@@ -1,10 +1,16 @@
-// TODO test_derived_traits
-// TODO test subject
-// TODO test_impl
 //! # Unicode Version Information
 //!
-//! This module exposes the Unicode Standard version used for all cantillation marks
-//! in the library, enabling users to verify compatibility with their systems.
+//! Declares which Unicode Standard version the cantillation marks in this
+//! library were validated against, and which codepoint block they occupy.
+//!
+//! ## What the version means
+//!
+//! Every hebrew mark in this library lives in the Hebrew block (U+0590–U+05FF),
+//! whose codepoints have been stable since Unicode 3.0. The declared
+//! version is therefore **not a requirement for consumers**: it is the
+//! version the library's character data was checked against. Most modern
+//! environments — well past the versions in widespread use — handle these
+//! codepoints correctly.
 //!
 //! ## Quick Start
 //!
@@ -12,7 +18,7 @@
 //! use hebrew_accents::unicode_version;
 //!
 //! let version = unicode_version();
-//! println!("Unicode version: {}", version);  // "18.0"
+//! println!("Validated against Unicode {}", version); // "18.0"
 //! ```
 //!
 //! ## Full Metadata Access
@@ -23,101 +29,146 @@
 //! let info = unicode_version_info();
 //! assert_eq!(info.version, "18.0");
 //! assert_eq!(info.block_name, "Hebrew");
-//! assert_eq!(info.block_range, "U+0590–U+05FF");
+//! assert_eq!(info.block_range().to_string(), "U+0590–U+05FF");
 //! ```
 //!
-//! ## Version Comparison
+//! ## Programmatic Range Checks
 //!
 //! ```rust
-//! use hebrew_accents::UNICODE_VERSION;
+//! use hebrew_accents::unicode_version_info;
 //!
-//! let current = UNICODE_VERSION;
-//! let minimum_required = "15.1";
-//!
-//! // Parse versions for comparison (manual parsing or use semver crate)
-//! let current_parts: Vec<&str> = current.split('.').collect();
-//! let min_parts: Vec<&str> = minimum_required.split('.').collect();
-//!
-//! // Current version meets minimum requirement
-//! assert!(current_parts[0].parse::<u8>().unwrap() > min_parts[0].parse::<u8>().unwrap());
+//! let info = unicode_version_info();
+//! let mark = '־'; // maqqaph
+//! assert!(info.block_range().contains(mark as u32));
 //! ```
 
-/// Unicode version metadata for all cantillation marks in this library.
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub struct UnicodeVersionInfo {
-    /// Semantic version
-    pub version: &'static str,
-
-    /// Release year-month (ISO format)
-    pub release_date: &'static str,
-
-    /// Unicode block name
-    pub block_name: &'static str,
-
-    /// Unicode block range
-    pub block_range: &'static str,
-
-    /// Script designation
-    pub script: &'static str,
+/// A contiguous Unicode codepoint range, inclusive on both ends.
+///
+/// Machine-friendly counterpart to the human-readable block range string:
+/// lets consumers validate codepoints without parsing "U+XXXX–U+YYYY".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CodepointRange {
+    /// First codepoint in the range (inclusive).
+    pub start: u32,
+    /// Last codepoint in the range (inclusive).
+    pub end: u32,
 }
 
-/// Unicode Standard version for all cantillation mark codepoints in this library.
+impl CodepointRange {
+    /// Whether `cp` falls within the range (inclusive).
+    pub const fn contains(self, cp: u32) -> bool {
+        cp >= self.start && cp <= self.end
+    }
+
+    /// Human-readable form, e.g. `"U+0590–U+05FF"` (en dash).
+    pub const fn display(self) -> &'static str {
+        // Single fixed rendering; ranges are hard-coded below.
+        match (self.start, self.end) {
+            (0x0590, 0x05FF) => "U+0590–U+05FF",
+            _ => "unknown range",
+        }
+    }
+}
+
+impl std::fmt::Display for CodepointRange {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.display())
+    }
+}
+
+/// Unicode metadata for the cantillation marks in this library.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnicodeVersionInfo {
+    /// Unicode Standard version this library's character data was
+    /// validated against (e.g. `"18.0"`).
+    ///
+    /// This is a provenance statement,
+    /// not a minimum requirement for consumers.
+    pub version: &'static str,
+
+    /// Release date of that Unicode version (ISO 8601, `YYYY-MM-DD`).
+    pub release_date: &'static str,
+
+    /// Unicode block name containing all cantillation marks used here.
+    pub block_name: &'static str,
+
+    /// Script designation.
+    pub script: &'static str,
+
+    /// Inclusive codepoint span of the block, as `(start, end)`.
+    ///
+    /// Kept as a plain tuple rather than a nested struct so the constant
+    /// stays trivially constructible and pattern-matchable.
+    pub block_span: (u32, u32),
+}
+
+impl UnicodeVersionInfo {
+    /// The block's codepoint range as a [`CodepointRange`].
+    pub const fn block_range(&self) -> CodepointRange {
+        CodepointRange {
+            start: self.block_span.0,
+            end: self.block_span.1,
+        }
+    }
+}
+
+/// Unicode Standard version against which all cantillation mark codepoints
+/// in this library were validated.
 ///
-/// All UTF-8 code points are validated against Unicode 18.0. Characters included
-/// in this version ensure consistent rendering across modern systems.
+/// The Hebrew block (U+0590–U+05FF) has been stable since Unicode 3.0, so
+/// this value describes the library's testing baseline — consumer systems
+/// do not need to support this exact version.
 ///
 /// # Example
 ///
 /// ```rust
 /// use hebrew_accents::UNICODE_VERSION;
 ///
-/// // Both constant and function should return same value
-///  assert_eq!(UNICODE_VERSION,"18.0");
+/// assert_eq!(UNICODE_VERSION, "18.0");
 /// ```
 pub const UNICODE_VERSION: &str = "18.0";
 
-/// Detailed Unicode reference information
+/// Detailed Unicode reference for the cantillation data in this library.
 ///
 /// # Example
 ///
 /// ```rust
 /// use hebrew_accents::UNICODE_REFERENCE;
 ///
-/// // Both constant and function should return same value
-///  assert_eq!(UNICODE_REFERENCE.block_name, "Hebrew");
-///  assert_eq!(UNICODE_REFERENCE.version, "18.0");
+/// assert_eq!(UNICODE_REFERENCE.version, "18.0");
+/// assert_eq!(UNICODE_REFERENCE.block_name, "Hebrew");
 /// ```
 pub const UNICODE_REFERENCE: UnicodeVersionInfo = UnicodeVersionInfo {
     version: UNICODE_VERSION,
     release_date: "2026-09-16",
     block_name: "Hebrew",
-    block_range: "U+0590–U+05FF",
     script: "Hebrew",
+    block_span: (0x0590, 0x05FF),
 };
 
-/// Returns the Unicode version for all cantillation marks in this library
+/// Returns the Unicode version this library's cantillation marks were
+/// validated against.
 ///
 /// # Example
 ///
 /// ```rust
-/// use hebrew_accents::{unicode_version,UNICODE_VERSION};
+/// use hebrew_accents::{unicode_version, UNICODE_VERSION};
 ///
-/// // Both constant and function should return same value
-///  assert_eq!(UNICODE_VERSION,unicode_version());
+/// assert_eq!(unicode_version(), UNICODE_VERSION);
 /// ```
 pub const fn unicode_version() -> &'static str {
     UNICODE_VERSION
 }
 
-/// Returns detailed Unicode metadata
+/// Returns detailed Unicode metadata for the cantillation data.
+///
+/// # Example
+///
 /// ```rust
 /// use hebrew_accents::unicode_version_info;
 ///
 /// let info = unicode_version_info();
-///
-/// // Validate block range pattern
-/// assert!(info.block_range.starts_with("U+"));
-/// assert!(info.block_range.contains("–") || info.block_range.contains("-"));
+/// assert!(info.block_range().contains(0x0591)); // atnach
 /// ```
 pub const fn unicode_version_info() -> &'static UnicodeVersionInfo {
     &UNICODE_REFERENCE
@@ -135,187 +186,141 @@ mod tests {
 
     #[test]
     fn test_unicode_version_constant() {
-        // Core constant exists and has expected format
         assert_eq!(UNICODE_VERSION, "18.0");
-        assert!(UNICODE_VERSION.matches('.').count() >= 1); // Semver-like
+
+        let parts: Vec<&str> = UNICODE_VERSION.split('.').collect();
+        assert_eq!(parts.len(), 2, "expected major.minor format");
+        assert!(parts[0].parse::<u8>().is_ok(), "major must be numeric");
+        assert!(parts[1].parse::<u8>().is_ok(), "minor must be numeric");
     }
 
     #[test]
-    fn test_unicode_version_function() {
-        assert_eq!(unicode_version(), "18.0");
-        assert!(unicode_version().matches('.').count() >= 1); // Semver-like
+    fn test_unicode_version_function_agrees_with_constant() {
+        assert_eq!(unicode_version(), UNICODE_VERSION);
     }
 
     #[test]
-    fn test_unicode_reference_struct() {
-        // All required fields are populated
+    fn test_unicode_reference_fields() {
         let info = UNICODE_REFERENCE;
 
         assert_eq!(info.version, "18.0");
-        assert!(!info.release_date.is_empty());
         assert_eq!(info.block_name, "Hebrew");
         assert_eq!(info.script, "Hebrew");
-        assert!(info.block_range.starts_with("U+"));
+        assert!(!info.release_date.is_empty());
     }
 
     #[test]
-    fn test_unicode_version_info_function() {
-        // Function returns reference to constant
-        let info = unicode_version_info();
-
-        assert_eq!(info.version, UNICODE_VERSION);
-        assert_eq!(info, &UNICODE_REFERENCE);
-    }
-
-    #[test]
-    fn test_unicode_version_display() {
-        // Display formatting works correctly
-        let display = format!("{}", UNICODE_REFERENCE);
-
-        assert!(display.contains("Unicode"));
-        assert!(display.contains("18.0"));
-        assert!(display.contains("Hebrew"));
-    }
-
-    #[test]
-    fn test_version_semantic_consistency() {
-        // Version major.minor format validation
-        let parts: Vec<&str> = UNICODE_VERSION.split('.').collect();
-
-        assert_eq!(parts.len(), 2, "Expected major.minor format");
-        assert!(
-            parts[0].parse::<u8>().is_ok(),
-            "Major version should be numeric"
-        );
-        assert!(
-            parts[1].parse::<u8>().is_ok(),
-            "Minor version should be numeric"
-        );
-    }
-    #[test]
-    fn test_unicode_version_display_detail() {
-        // More granular test for Display implementation
-        let info = UNICODE_REFERENCE;
-        let formatted = format!("{}", info);
-
-        // Verify exact format structure
-        assert_eq!(formatted, "Unicode 18.0 (Hebrew)");
-        assert!(!formatted.contains('\n'));
-        assert_eq!(formatted.len(), 21);
-    }
-
-    #[test]
-    fn test_unicode_version_debug_trait() {
-        // Test Debug trait implementation (derived)
-        let info = UNICODE_REFERENCE;
-        let debug_output = format!("{:?}", info);
-
-        assert!(debug_output.contains("UnicodeVersionInfo"));
-        assert!(debug_output.contains("version"));
-        assert!(debug_output.contains("18.0"));
-    }
-
-    #[test]
-    fn test_unicode_version_clone_trait() {
-        // Test Clone trait implementation (derived)
-        let original = UNICODE_REFERENCE;
-        let cloned = original.clone();
-
-        assert_eq!(original, cloned);
-        assert!(std::ptr::addr_of!(original.version) != std::ptr::addr_of!(cloned.version));
-        // Both point to same &'static str data, not heap allocation
-    }
-
-    #[test]
-    fn test_unicode_version_partial_eq_trait() {
-        // Test PartialEq trait implementation (derived)
-        let info1 = UNICODE_REFERENCE;
-        let info2 = UNICODE_REFERENCE;
-
-        assert_eq!(info1, info2);
-    }
-
-    #[test]
-    fn test_unicode_version_eq_trait() {
-        // Test Eq trait implementation (derived)
-        let info1 = UNICODE_REFERENCE;
-        let info2 = UNICODE_REFERENCE;
-
-        assert_eq!(info1, info2);
-        assert!(info1.eq(&info2));
-    }
-
-    #[test]
-    fn test_unicode_reference_const_eval() {
-        // Ensure constants are compile-time evaluable
-        const VERSION: &str = unicode_version();
-        const INFO: &UnicodeVersionInfo = unicode_version_info();
-
-        assert_eq!(VERSION, "18.0");
-        assert_eq!(INFO.version, "18.0");
-        assert_eq!(INFO.block_name, "Hebrew");
+    fn test_unicode_version_info_function_returns_same_static() {
+        // Both calls must hand out the same &'static — no copying.
+        assert!(std::ptr::eq(unicode_version_info(), unicode_version_info()));
     }
 
     #[test]
     fn test_release_date_iso_format() {
-        // Validate ISO date format (YYYY-MM-DD)
+        let parts: Vec<&str> = UNICODE_REFERENCE.release_date.split('-').collect();
+        assert_eq!(parts.len(), 3, "expected YYYY-MM-DD");
+        assert!(parts[0].parse::<u16>().is_ok(), "year must be numeric");
+        assert!(parts[1].parse::<u8>().is_ok(), "month must be numeric");
+        assert!(parts[2].parse::<u8>().is_ok(), "day must be numeric");
+    }
+
+    #[test]
+    fn test_codepoint_range_contains() {
+        let range = UNICODE_REFERENCE.block_range();
+
+        // Endpoints and interior codepoints — actual marks used by the crate.
+        assert!(range.contains(0x0590), "range start");
+        assert!(range.contains(0x05FF), "range end");
+        assert!(range.contains('\u{0591}' as u32), "atnach");
+        assert!(range.contains('־' as u32), "maqqaph");
+        assert!(range.contains('׃' as u32), "soph pasuq");
+
+        // Outside the block.
+        assert!(!range.contains(0x058F), "below block");
+        assert!(!range.contains(0x0600), "above block");
+    }
+
+    #[test]
+    fn test_codepoint_range_display() {
+        assert_eq!(UNICODE_REFERENCE.block_range().to_string(), "U+0590–U+05FF");
+    }
+
+    #[test]
+    fn test_display_format() {
+        assert_eq!(UNICODE_REFERENCE.to_string(), "Unicode 18.0 (Hebrew)");
+    }
+
+    #[test]
+    fn test_debug_output() {
+        let debug = format!("{:?}", UNICODE_REFERENCE);
+        assert!(debug.contains("UnicodeVersionInfo"));
+        assert!(debug.contains("18.0"));
+    }
+
+    #[test]
+    fn test_const_context_usable() {
+        const RANGE: CodepointRange = unicode_version_info().block_range();
+        const CONTAINS_ATNACH: bool = RANGE.contains(0x0591);
+        assert!(CONTAINS_ATNACH);
+    }
+
+    #[test]
+    fn test_traits_available() {
+        fn assert_traits<T: std::fmt::Debug + Clone + Copy + PartialEq + Eq>() {}
+        assert_traits::<UnicodeVersionInfo>();
+        assert_traits::<CodepointRange>();
+    }
+}
+#[cfg(test)]
+mod coverage_tests {
+    use super::*;
+
+    #[test]
+    fn test_codepoint_range_fallback_display() {
+        // Covers the `_ =>` arm of display() with a range that isn't
+        // the Hebrew block.
+        let odd = CodepointRange {
+            start: 0x10,
+            end: 0x20,
+        };
+        assert_eq!(odd.display(), "unknown range");
+        assert_eq!(odd.to_string(), "unknown range");
+    }
+
+    #[test]
+    fn test_clone_produces_equal_copies() {
         let info = UNICODE_REFERENCE;
+        assert_eq!(info.clone(), info);
 
-        // Should match YYYY-MM-DD pattern
-        let date_parts: Vec<&str> = info.release_date.split('-').collect();
-        assert_eq!(date_parts.len(), 3, "Expected YYYY-MM-DD format");
-        assert!(
-            date_parts[0].parse::<u16>().is_ok(),
-            "Year should be numeric"
-        );
-        assert!(
-            date_parts[1].parse::<u8>().is_ok(),
-            "Month should be numeric"
-        );
-        assert!(date_parts[2].parse::<u8>().is_ok(), "Day should be numeric");
+        let range = UNICODE_REFERENCE.block_range();
+        assert_eq!(range.clone(), range);
     }
 
     #[test]
-    fn test_block_range_valid_patterns() {
-        use regex::Regex;
-        let info = UNICODE_REFERENCE;
-        let re = Regex::new(r"U\+(\w+)([–-])U\+(\w+)").unwrap();
+    fn test_inequality_paths() {
+        let modified = UnicodeVersionInfo {
+            release_date: "9999-01-01",
+            ..UNICODE_REFERENCE
+        };
+        assert_ne!(UNICODE_REFERENCE, modified);
 
-        let captures = re
-            .captures(&info.block_range)
-            .expect("Block range should match pattern U+XXXX–U+YYYY");
-
-        assert_eq!(captures.get(1).unwrap().as_str(), "0590");
-        assert_eq!(captures.get(3).unwrap().as_str(), "05FF");
+        let a = CodepointRange {
+            start: 0x0590,
+            end: 0x05FF,
+        };
+        let b = CodepointRange {
+            start: 0x10,
+            end: 0x20,
+        };
+        assert_ne!(a, b);
     }
 
     #[test]
-    fn test_script_field_consistency() {
-        // Verify script matches block name semantics
-        let info = UNICODE_REFERENCE;
-
-        // Hebrew block should have Hebrew script designation
-        assert_eq!(info.script, "Hebrew");
-        assert_eq!(info.block_name, "Hebrew");
-    }
-
-    #[test]
-    fn test_version_function_const_correctness() {
-        // Ensure function returns same pointer as constant (no runtime allocation)
-        const C: &str = UNICODE_VERSION;
-        const F: &str = unicode_version();
-
-        // Both should resolve to same static string at compile time
-        assert_eq!(C, F);
-    }
-
-    #[test]
-    fn test_reference_function_returns_static_lifetime() {
-        // Verify unicode_version_info returns &'static (not heap)
-        let info1 = unicode_version_info();
-        let info2 = unicode_version_info();
-
-        // Both should point to same static instance
-        assert_eq!(std::ptr::eq(info1, info2), true);
+    fn test_codepoint_range_boundary_exclusivity() {
+        // Exactly one step outside each endpoint — tightens the
+        // inclusive-bounds contract beyond the current ±1 checks.
+        let range = UNICODE_REFERENCE.block_range();
+        assert!(range.contains(0x0590) && !range.contains(0x058F));
+        assert!(range.contains(0x05FF) && !range.contains(0x0600));
     }
 }

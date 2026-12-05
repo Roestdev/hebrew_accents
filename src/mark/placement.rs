@@ -16,7 +16,7 @@ use crate::CantillationMarkPlacement;
 ///
 /// All values are compile-time constants in static registries.
 /// No heap allocation or runtime construction required.
-#[derive(Default, Debug, Copy, Clone, Eq, PartialEq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[repr(u8)]
 pub(crate) enum MarkPlacement {
     /// Above the baseline, left of the consonant
@@ -61,9 +61,20 @@ impl From<MarkPlacement> for CantillationMarkPlacement {
 }
 
 #[cfg(test)]
-mod test_for_derived_traits {
+mod test_derivable_traits {
     use super::*;
-    const ALL: [MarkPlacement; 8] = [
+
+    const COUNT: usize = match MarkPlacement::AboveLeft {
+        MarkPlacement::AboveLeft
+        | MarkPlacement::AboveCenter
+        | MarkPlacement::AboveRight
+        | MarkPlacement::BelowCenter
+        | MarkPlacement::BelowRight
+        | MarkPlacement::SofPasuq
+        | MarkPlacement::Maqqaph
+        | MarkPlacement::Paseq => 8,
+    };
+    const ALL: [MarkPlacement; COUNT] = [
         MarkPlacement::AboveLeft,
         MarkPlacement::AboveCenter,
         MarkPlacement::AboveRight,
@@ -74,169 +85,189 @@ mod test_for_derived_traits {
         MarkPlacement::Paseq,
     ];
 
-    #[test]
-    fn test_default_placement() {
-        let placement = MarkPlacement::default();
-        dbg!(&placement); // prints to stderr: [src/lib.rs:12:9] &placement = AboveCenter
-        assert_eq!(placement, MarkPlacement::AboveCenter);
+    // helper, used to test Copy trait
+    fn take_ownership(value: MarkPlacement) -> MarkPlacement {
+        value
     }
-    #[test]
-    fn test_discriminant_values() {
-        assert_eq!(dbg!(MarkPlacement::AboveLeft as u8), 0);
-        assert_eq!(dbg!(MarkPlacement::AboveCenter as u8), 1);
-        assert_eq!(dbg!(MarkPlacement::AboveRight as u8), 2);
-        assert_eq!(dbg!(MarkPlacement::BelowCenter as u8), 3);
-        assert_eq!(dbg!(MarkPlacement::BelowRight as u8), 4);
-        assert_eq!(dbg!(MarkPlacement::SofPasuq as u8), 5);
-        assert_eq!(dbg!(MarkPlacement::Maqqaph as u8), 6);
-        assert_eq!(dbg!(MarkPlacement::Paseq as u8), 7);
-    }
-    #[test]
-    fn test_pretty_debug_all_variants() {
-        let cases = [
-            (MarkPlacement::AboveLeft, "AboveLeft"),
-            (MarkPlacement::AboveCenter, "AboveCenter"),
-            (MarkPlacement::AboveRight, "AboveRight"),
-            (MarkPlacement::BelowCenter, "BelowCenter"),
-            (MarkPlacement::BelowRight, "BelowRight"),
-            (MarkPlacement::SofPasuq, "SofPasuq"),
-            (MarkPlacement::Maqqaph, "Maqqaph"),
-            (MarkPlacement::Paseq, "Paseq"),
-        ];
 
-        for (variant, name) in cases {
-            let pretty = format!("{:#?}", variant);
-            dbg!(&pretty);
+    // The trait bound itself is part of the (internal) API contract.
+    #[test]
+    fn trait_bounds_hold() {
+        fn assert_traits<T: std::fmt::Debug + Clone + Copy + PartialEq + Eq + std::hash::Hash>() {}
+        assert_traits::<MarkPlacement>();
+    }
+
+    /// Derived Debug prints the bare variant name.
+    #[test]
+    fn debug_prints_variant_name() {
+        assert_eq!(format!("{:?}", MarkPlacement::AboveLeft), "AboveLeft");
+        assert_eq!(format!("{:?}", MarkPlacement::AboveCenter), "AboveCenter");
+        assert_eq!(format!("{:?}", MarkPlacement::AboveRight), "AboveRight");
+        assert_eq!(format!("{:?}", MarkPlacement::BelowCenter), "BelowCenter");
+        assert_eq!(format!("{:?}", MarkPlacement::BelowRight), "BelowRight");
+        assert_eq!(format!("{:?}", MarkPlacement::SofPasuq), "SofPasuq");
+        assert_eq!(format!("{:?}", MarkPlacement::Maqqaph), "Maqqaph");
+        assert_eq!(format!("{:?}", MarkPlacement::Paseq), "Paseq");
+    }
+
+    #[test]
+    fn debug_pretty_print_variant_name() {
+        assert_eq!(format!("{:#?}", MarkPlacement::AboveLeft), "AboveLeft");
+        assert_eq!(format!("{:#?}", MarkPlacement::Paseq), "Paseq");
+    }
+
+    // Clone only
+    #[test]
+    fn mark_placement_is_clone() {
+        fn requires_clone<T: Clone>(_: T) {}
+        fn requires_clone_via_generic<T: Clone>(v: T) -> T {
+            v.clone()
+        }
+
+        requires_clone(MarkPlacement::BelowRight);
+        // Clone works through a generic bound:
+        let cloned = requires_clone_via_generic(MarkPlacement::AboveLeft);
+        assert_eq!(cloned, MarkPlacement::AboveLeft);
+    }
+
+    // Copy only
+    #[test]
+    fn copy_semantics_allow_reuse_after_by_value_use() {
+        let original = MarkPlacement::AboveLeft;
+
+        // Pass by value: would move a non-Copy type.
+        let returned = take_ownership(original);
+
+        // Original is still usable afterwards
+        // — proof that a copy, not a move, happened.
+        assert_eq!(original, MarkPlacement::AboveLeft);
+        assert_eq!(returned, original);
+    }
+
+    // Clone and Copy
+    #[test]
+    fn clone_and_copy_semantics() {
+        let original = MarkPlacement::BelowCenter;
+        let copied = original; // Copy: moved AND original still valid
+        let cloned = original.clone();
+        assert_eq!(copied, original);
+        assert_eq!(cloned, original);
+    }
+
+    #[test]
+    fn clone_produces_equal_value() {
+        for placement in ALL {
+            let cloned = placement.clone();
+            assert_eq!(cloned, placement);
+            // And since it's Copy, the "moved" original is still usable:
+            let copied = placement;
+            assert_eq!(copied, placement);
+        }
+    }
+
+    // PartialEq
+    #[test]
+    fn eq_holds_for_identical_variants() {
+        for placement in ALL {
+            assert_eq!(placement, placement);
+        }
+    }
+
+    #[test]
+    fn ne_holds_for_distinct_variants() {
+        // Every pair of distinct variants must compare unequal.
+        for (i, a) in ALL.iter().enumerate() {
+            for b in ALL.iter().skip(i + 1) {
+                assert_ne!(a, b, "{a:?} must not equal {b:?}");
+            }
+        }
+    }
+
+    // Default
+    #[test]
+    fn default_is_above_center() {
+        assert_eq!(MarkPlacement::default(), MarkPlacement::AboveCenter);
+        let defaulted: MarkPlacement = Default::default();
+        assert_eq!(defaulted, MarkPlacement::AboveCenter);
+    }
+
+    // Hash
+    use std::collections::hash_map::DefaultHasher;
+    use std::collections::HashSet;
+    use std::hash::{Hash, Hasher};
+
+    /// Helper: hash one value into a u64.
+    fn hash_of(value: &MarkPlacement) -> u64 {
+        let mut hasher = DefaultHasher::new();
+        value.hash(&mut hasher);
+        hasher.finish()
+    }
+
+    #[test]
+    fn hash_is_deterministic_for_each_variant() {
+        // Same value, hashed twice through separate hashers,
+        // must produce identical hashes.
+        for value in ALL {
             assert_eq!(
-                pretty, name,
-                "pretty Debug for discriminant {}",
-                variant as u8
+                hash_of(&value),
+                hash_of(&value),
+                "{value:?} must hash identically on repeated hashing"
             );
         }
     }
-    #[test]
-    fn test_clone_produces_equal_value() {
-        let original = dbg!(MarkPlacement::AboveRight);
-        let cloned = original.clone();
-
-        assert_eq!(cloned, original);
-        assert_eq!(cloned as u8, original as u8);
-    }
 
     #[test]
-    fn test_copy_preserves_original() {
-        // The defining trait of Copy: value copied AND original still usable
-        let original = MarkPlacement::BelowRight;
-        let copied = original;
-
-        assert_eq!(copied, MarkPlacement::BelowRight);
-        assert_eq!(original, MarkPlacement::BelowRight); // compiles only with Copy
-    }
-
-    #[test]
-    fn test_explicit_copy_trait_call() {
-        // Requires a Copy bound directly, proving the impl exists
-        fn duplicate<T: Copy>(value: T) -> (T, T) {
-            (value, value)
-        }
-
-        let (a, b) = duplicate(MarkPlacement::SofPasuq);
-        assert_eq!(a, b);
-        assert_eq!(a, MarkPlacement::SofPasuq);
-    }
-    #[test]
-    fn test_all_variants_roundtrip_clone_and_copy() {
-        for &variant in &ALL {
-            let cloned = variant.clone();
-            let moved = variant; // bitwise copy
-            assert_eq!(cloned, moved);
-            assert_eq!(dbg!(moved as u8), dbg!(variant as u8));
+    fn equal_values_have_equal_hashes() {
+        // The Hash/PartialEq contract: a == b implies hash(a) == hash(b).
+        // For Copy unit variants this reduces to hashing each variant twice.
+        for value in ALL {
+            assert_eq!(hash_of(&value), hash_of(&value.clone()));
         }
     }
 
-    /// eq(a, a) — every value equals itself
     #[test]
-    fn test_reflexivity() {
-        for v in ALL {
-            assert!(v == v, "{v:?} should equal itself");
-        }
-    }
-
-    /// eq(a, b) implies eq(b, a)
-    #[test]
-    fn test_symmetry() {
-        for a in ALL {
-            for b in ALL {
-                assert_eq!(a == b, b == a, "symmetry failed for {a:?} / {b:?}");
-            }
-        }
-    }
-
-    /// eq(a, b) and eq(b, c) imply eq(a, c)
-    #[test]
-    fn test_transitivity() {
-        for a in ALL {
-            for b in ALL {
-                for c in ALL {
-                    if a == b && b == c {
-                        assert!(a == c, "transitivity failed: {a:?}, {b:?}, {c:?}");
-                    }
-                }
-            }
-        }
-    }
-
-    /// Distinct variants are never equal
-    #[test]
-    fn test_inequality_of_distinct_variants() {
-        for a in ALL {
-            for b in ALL {
-                if a as u8 != b as u8 {
-                    assert_ne!(a, b, "{a:?} and {b:?} must not be equal");
-                }
-            }
-        }
-    }
-
-    /// Same variant constructed twice compares equal, across Copy boundaries
-    #[test]
-    fn test_equality_of_same_variant() {
-        for v in ALL {
-            let copied = v; // Copy semantics
-            let recopied = copied;
-            assert_eq!(v, copied);
-            assert_eq!(copied, recopied);
-        }
-    }
-
-    /// default() is the #[default]-annotated variant
-    #[test]
-    fn test_default_equals_annotated_variant() {
-        assert_eq!(MarkPlacement::default(), MarkPlacement::AboveCenter);
-        assert_ne!(MarkPlacement::default(), MarkPlacement::AboveLeft);
-    }
-
-    /// eq is consistent with the discriminant: equal if same discriminant
-    #[test]
-    fn test_equality_matches_discriminant() {
-        for a in ALL {
-            for b in ALL {
-                assert_eq!(
-                    a == b,
-                    a as u8 == b as u8,
-                    "eq/divergence for {a:?} vs {b:?}"
+    fn different_variants_produce_distinct_hashes() {
+        // Not required by the Hash contract (collisions are legal in
+        // general), but for a tiny fieldless enum a collision between
+        // two variants would make the derived impl suspicious.
+        for (i, a) in ALL.iter().enumerate() {
+            for b in ALL.iter().skip(i + 1) {
+                assert_ne!(
+                    hash_of(a),
+                    hash_of(b),
+                    "derived hash should distinguish {a:?} from {b:?}"
                 );
             }
         }
     }
 
-    /// Eq marker trait implies PartialEq must hold the same way (sanity)
     #[test]
-    fn test_partial_eq_ne_consistency() {
-        for a in ALL {
-            for b in ALL {
-                assert_ne!(a == b, a != b, "== and != disagree for {a:?}/{b:?}");
-            }
+    fn works_in_hash_set() {
+        let mut set = HashSet::new();
+        for placement in ALL {
+            set.insert(placement);
+            set.insert(placement); // duplicate ignored
+        }
+
+        assert_eq!(set.len(), COUNT);
+        for placement in ALL {
+            assert!(set.contains(&placement));
+        }
+    }
+
+    #[test]
+    fn works_as_hash_map_key() {
+        use std::collections::HashMap;
+
+        let mut counts: HashMap<MarkPlacement, usize> = HashMap::new();
+        for placement in ALL {
+            *counts.entry(placement).or_insert(0) += 1;
+            *counts.entry(placement).or_insert(0) += 1;
+        }
+
+        assert_eq!(counts.len(), COUNT);
+        for placement in ALL {
+            assert_eq!(counts[&placement], 2);
         }
     }
 }

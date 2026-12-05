@@ -12,11 +12,11 @@
 //!
 //! ## Composition
 //!
-//! | Category | Count | Role |
-//! |----------|-------|------|
-//! | Disjunctive | 12 | Mark phrase boundaries and pauses |
-//! | Conjunctive | 11 | Connect words within a phrase |
-//! | **Total** | **23** | |
+//! | Category    | Count  | Role                              |
+//! |-------------|--------|-----------------------------------|
+//! | Disjunctive | 12     | Mark phrase boundaries and pauses |
+//! | Conjunctive | 12     | Connect words within a phrase     |
+//! | **Total**   | **24** |                                   |
 //!
 //! ## Usage
 //!
@@ -28,14 +28,13 @@
 //! println!("Strength: {:?}", accent.rank());
 //! ```
 
-use crate::accent::{resolve_disjunctive_group, resolve_rank};
+use crate::accent::resolve_rank;
 use crate::accent::{BHS_POETRY_RANK_MAP, POETRY_ACCENT_TABLE};
 use crate::api::CompoundType;
 use crate::{Accent, AlternateNames};
 use crate::{AccentCategory, AccentKind, CantillationMark, Tier};
-use strum_macros::{EnumCount, EnumIter};
 
-/// Represents a single Hebrew poetry cantillation mark.
+/// Represents a single Hebrew poetry cantillation.
 ///
 /// Each variant corresponds to one accent in the **poetic books** system
 /// (Psalms, Proverbs, Job). Variants are ordered by their position in the
@@ -53,7 +52,6 @@ use strum_macros::{EnumCount, EnumIter};
 ///
 /// - `#[repr(u8)]` — Each variant is stored as a single byte for efficient
 ///   table lookups and FFI compatibility.
-/// - `EnumCount` / `EnumIter` — Auto-derived count and iteration.
 /// - Discriminant values are **explicit and consecutive** to guarantee
 ///   that `self as usize` indexes into `POETRY_ACCENT_TABLE` correctly.
 ///
@@ -61,7 +59,6 @@ use strum_macros::{EnumCount, EnumIter};
 ///
 /// ```rust
 /// use hebrew_accents::{PoetryAccent,Accent};
-/// use strum::IntoEnumIterator;
 ///
 /// // Iterate over all poetry accents
 /// for accent in PoetryAccent::iter() {
@@ -72,7 +69,7 @@ use strum_macros::{EnumCount, EnumIter};
 /// }
 /// ```
 #[repr(u8)]
-#[derive(EnumCount, EnumIter, Debug, Copy, Clone, Eq, PartialEq, Hash, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum PoetryAccent {
     /// **Silluq** (סִלּוּק) — "cessation, ending"
     ///
@@ -234,12 +231,74 @@ pub enum PoetryAccent {
     /// primary cantillation hierarchy.
     Meteg = 23,
 }
-
 impl PoetryAccent {
+    /// All poetry accent variants, in discriminant order.
+    pub const ALL: [PoetryAccent; Self::LEN] = [
+        // Disjunctive (0–11)
+        PoetryAccent::Silluq,
+        PoetryAccent::OlehWeYored,
+        PoetryAccent::Atnach,
+        PoetryAccent::ReviaGadol,
+        PoetryAccent::ReviaMugrash,
+        PoetryAccent::ShalsheletGadol,
+        PoetryAccent::Tsinnor,
+        PoetryAccent::ReviaQaton,
+        PoetryAccent::Dechi,
+        PoetryAccent::Pazer,
+        PoetryAccent::MehuppakhLegarmeh,
+        PoetryAccent::AzlaLegarmeh,
+        // Conjunctive (12–22)
+        PoetryAccent::Munach,
+        PoetryAccent::Merkha,
+        PoetryAccent::Illuy,
+        PoetryAccent::Tarcha,
+        PoetryAccent::Galgal,
+        PoetryAccent::Mehuppakh,
+        PoetryAccent::Azla,
+        PoetryAccent::ShalsheletQetannah,
+        PoetryAccent::TsinnoritMerkha,
+        PoetryAccent::TsinnoritMahpakh,
+        PoetryAccent::AtnachHaphukh,
+        // Secondary conjunctive (23)
+        PoetryAccent::Meteg,
+    ];
+
     /// The total number of poetry accent variants.
     ///
-    /// Composed of 12 disjunctive + 11 conjunctive accents.
-    pub const LEN: usize = <Self as strum::EnumCount>::COUNT;
+    /// The exhaustive `match` (no wildcard arm) is a compile-time tripwire:
+    /// adding or removing a variant breaks this arm and refuses to build
+    /// until you update it.
+    pub const LEN: usize = match Self::Silluq {
+        PoetryAccent::Silluq
+        | PoetryAccent::OlehWeYored
+        | PoetryAccent::Atnach
+        | PoetryAccent::ReviaGadol
+        | PoetryAccent::ReviaMugrash
+        | PoetryAccent::ShalsheletGadol
+        | PoetryAccent::Tsinnor
+        | PoetryAccent::ReviaQaton
+        | PoetryAccent::Dechi
+        | PoetryAccent::Pazer
+        | PoetryAccent::MehuppakhLegarmeh
+        | PoetryAccent::AzlaLegarmeh
+        | PoetryAccent::Munach
+        | PoetryAccent::Merkha
+        | PoetryAccent::Illuy
+        | PoetryAccent::Tarcha
+        | PoetryAccent::Galgal
+        | PoetryAccent::Mehuppakh
+        | PoetryAccent::Azla
+        | PoetryAccent::ShalsheletQetannah
+        | PoetryAccent::TsinnoritMerkha
+        | PoetryAccent::TsinnoritMahpakh
+        | PoetryAccent::AtnachHaphukh
+        | PoetryAccent::Meteg => 24,
+    };
+
+    /// Iterates over all variants in discriminant order.
+    pub fn iter() -> impl Iterator<Item = PoetryAccent> {
+        Self::ALL.into_iter()
+    }
 
     /// Returns the discriminant as `usize`, suitable for direct table indexing.
     ///
@@ -250,7 +309,6 @@ impl PoetryAccent {
         self as usize
     }
 }
-
 // ── Compile-time discriminant guards ────────────────────────────────────
 const _: () = {
     const LAST_DISCRIMINANT: u8 = PoetryAccent::Meteg as u8;
@@ -296,8 +354,9 @@ impl Accent for PoetryAccent {
 
     #[inline]
     fn kind(&self) -> Option<AccentKind> {
-        let table_entry = &POETRY_ACCENT_TABLE[self.as_index()];
-        table_entry.kind.map(|priv_kind| priv_kind.into())
+        POETRY_ACCENT_TABLE[self.as_index()]
+            .kind
+            .map(AccentKind::from)
     }
 
     #[inline]
@@ -309,23 +368,17 @@ impl Accent for PoetryAccent {
 
     #[inline]
     fn compound_type(&self) -> Option<CompoundType> {
-        let table_entry = &POETRY_ACCENT_TABLE[self.as_index()];
-        table_entry
+        POETRY_ACCENT_TABLE[self.as_index()]
             .compound_type
-            .map(|priv_compound_type| priv_compound_type.into())
+            .map(CompoundType::from)
     }
 
     #[inline]
     fn primary_cantillation_mark(&self) -> CantillationMark {
-        let info = POETRY_ACCENT_TABLE[self.as_index()]
+        POETRY_ACCENT_TABLE[self.as_index()]
             .cantillation_symbol
-            .primary_mark;
-
-        CantillationMark {
-            symbol: info.symbol,
-            placement: info.position.into(),
-            stress_position: info.stress_position.to_public(),
-        }
+            .primary_mark
+            .into()
     }
 
     #[inline]
@@ -336,7 +389,7 @@ impl Accent for PoetryAccent {
             .map(|info| CantillationMark {
                 symbol: info.symbol,
                 placement: info.position.into(),
-                stress_position: info.stress_position.to_public(),
+                stress_position: info.stress_position.into(),
             })
     }
 
@@ -352,22 +405,22 @@ impl Accent for PoetryAccent {
 
     #[inline]
     fn tier(&self) -> Option<Tier> {
-        resolve_disjunctive_group((*self).into()).and_then(|g| g.into_public_level())
+        POETRY_ACCENT_TABLE[self.as_index()]
+            .disjunctive_group
+            .map(Tier::from)
     }
 
     #[inline]
     fn alternate_names(&self) -> Option<AlternateNames> {
-        let table_entry = &POETRY_ACCENT_TABLE[self.as_index()];
-        table_entry
+        POETRY_ACCENT_TABLE[self.as_index()]
             .alternate_names
-            .map(|priv_names| priv_names.into())
+            .map(AlternateNames::from)
     }
 }
 
 #[cfg(test)]
 mod test_discriminant {
     use crate::PoetryAccent;
-    use strum::IntoEnumIterator;
 
     #[test]
     fn discriminants_match_indices() {
@@ -391,7 +444,7 @@ mod test_impl_accent_trait {
 
     #[test]
     fn test_poetry_disjunctive_hebrew_name() {
-        // Primary disjunctives: indices 0-11, strengths 1-12
+        // Primary disjunctives: indices 0-11, ranks 1-12
         assert_eq!(PoetryAccent::Silluq.hebrew_name(), "סִלּוּק");
         assert_eq!(PoetryAccent::OlehWeYored.hebrew_name(), "עֹלֶה וְיֹרֵד");
         assert_eq!(PoetryAccent::Atnach.hebrew_name(), "אַתְנַח");
@@ -425,7 +478,6 @@ mod test_impl_accent_trait {
     }
     #[test]
     fn test_poetry_disjunctive_hebrew_concept() {
-        // Primary disjunctives: indices 0-11, strengths 1-12
         assert_eq!(PoetryAccent::Silluq.hebrew_concept(), "close, cessation");
         assert_eq!(
             PoetryAccent::OlehWeYored.hebrew_concept(),
@@ -455,7 +507,7 @@ mod test_impl_accent_trait {
         );
     }
 
-    /// Test all poetry conjunctive accents (should return "// TODO")
+    /// Test all poetry conjunctive accents
     #[test]
     fn test_poetry_conjunctive_hebrew_concept() {
         // Conjunctives: indices 12-22, all should be None
@@ -498,7 +550,6 @@ mod test_impl_accent_trait {
     }
     #[test]
     fn test_poetry_disjunctive_english_name() {
-        // Primary disjunctives: indices 0-11, strengths 1-12
         assert_eq!(PoetryAccent::Silluq.english_name(), "Silluq");
         assert_eq!(PoetryAccent::OlehWeYored.english_name(), "Oleh WeYored");
         assert_eq!(PoetryAccent::Atnach.english_name(), "Atnach");
@@ -520,7 +571,6 @@ mod test_impl_accent_trait {
     }
 
     /// Test all poetry conjunctive accents (should return None)
-    /// // TODO common: munach,merkha,galgal,azla,meteg
     #[test]
     fn test_poetry_conjunctive_english_name() {
         // Conjunctives: indices 12-22, all should be None
@@ -548,7 +598,6 @@ mod test_impl_accent_trait {
     }
     #[test]
     fn test_poetry_disjunctive_sbl_academic_name() {
-        // Primary disjunctives: indices 0-11, strengths 1-12
         assert_eq!(PoetryAccent::Silluq.sbl_academic_name(), "sillûq");
         assert_eq!(
             PoetryAccent::OlehWeYored.sbl_academic_name(),
@@ -579,7 +628,6 @@ mod test_impl_accent_trait {
     }
 
     /// Test all poetry conjunctive accents (should return None)
-    /// // TODO common: munach,merkha,galgal,azla,meteg
     #[test]
     fn test_poetry_conjunctive_sbl_academic_name() {
         // Conjunctives: indices 12-22, all should be None
@@ -610,7 +658,6 @@ mod test_impl_accent_trait {
     }
     #[test]
     fn test_poetry_disjunctive_kind() {
-        // Primary disjunctives: indices AccentKind::Primary-AccentKind::Primary, strengths AccentKind::Primary-AccentKind::Primary
         assert_eq!(PoetryAccent::Silluq.kind(), Some(AccentKind::Primary));
         assert_eq!(PoetryAccent::OlehWeYored.kind(), Some(AccentKind::Primary));
         assert_eq!(PoetryAccent::Atnach.kind(), Some(AccentKind::Primary));
@@ -660,7 +707,6 @@ mod test_impl_accent_trait {
     }
     #[test]
     fn test_poetry_disjunctive_category() {
-        // Primary disjunctives: indices 0-11, strengths 1-12
         assert_eq!(
             PoetryAccent::Silluq.category(),
             Some(AccentCategory::Disjunctive)
@@ -766,7 +812,6 @@ mod test_impl_accent_trait {
     }
     #[test]
     fn test_poetry_disjunctive_compound_type() {
-        // Primary disjunctives: indices CompoundType::Primary-CompoundType::Primary, strengths CompoundType::Primary-CompoundType::Primary
         assert_eq!(PoetryAccent::Silluq.compound_type(), None);
         assert_eq!(
             PoetryAccent::OlehWeYored.compound_type(),
@@ -819,7 +864,6 @@ mod test_impl_accent_trait {
     }
     #[test]
     fn test_poetry_disjunctive_primary_cantillation_mark() {
-        // Primary disjunctives: indices 0-11, strengths 1-12
         assert_eq!(
             PoetryAccent::Silluq.primary_cantillation_mark(),
             CantillationMark {
@@ -1021,7 +1065,6 @@ mod test_impl_accent_trait {
     }
     #[test]
     fn test_poetry_disjunctive_secondary_cantillation_mark() {
-        // Primary disjunctives: indices 0-11, strengths 1-12
         assert_eq!(PoetryAccent::Silluq.secondary_cantillation_mark(), None);
         assert_eq!(
             PoetryAccent::OlehWeYored.secondary_cantillation_mark(),
@@ -1110,7 +1153,6 @@ mod test_impl_accent_trait {
     }
     #[test]
     fn test_poetry_disjunctive_notes() {
-        // Primary disjunctives: indices 0-11, strengths 1-12
         assert_eq!(
             PoetryAccent::Silluq.notes(),
             Some(
@@ -1164,7 +1206,7 @@ It appears only once per verse"#
             Some(
                 r#"Level 4 disjunctive; can appear in place of Zaqeph Qaton in certain conditions."#,
             )
-        ); // TODO otherlevelin poetry
+        );
         assert_eq!(
             PoetryAccent::MehuppakhLegarmeh.notes(),
             Some(
@@ -1251,8 +1293,8 @@ where the Meteg comes before the Silluq!"#,
     }
 
     #[test]
-    fn test_poetry_disjunctive_strength() {
-        // Primary disjunctives: indices 0-11, strengths 1-12
+    fn test_poetry_disjunctive_rank() {
+        // Primary disjunctives: indices 0-11, ranks 1-12
         assert_eq!(PoetryAccent::Silluq.rank(), Some(1));
         assert_eq!(PoetryAccent::OlehWeYored.rank(), Some(2));
         assert_eq!(PoetryAccent::Atnach.rank(), Some(3));
@@ -1268,7 +1310,7 @@ where the Meteg comes before the Silluq!"#,
     }
 
     #[test]
-    fn test_poetry_conjunctive_strength() {
+    fn test_poetry_conjunctive_rank() {
         // Conjunctives: indices 12-22, all should be None
         assert_eq!(PoetryAccent::Munach.rank(), None);
         assert_eq!(PoetryAccent::Merkha.rank(), None);
@@ -1285,7 +1327,6 @@ where the Meteg comes before the Silluq!"#,
     }
     #[test]
     fn test_poetry_disjunctive_tier() {
-        // Primary disjunctives: indices 0-11, strengths 1-12
         assert_eq!(PoetryAccent::Silluq.tier(), Some(Tier::Tier1));
         assert_eq!(PoetryAccent::OlehWeYored.tier(), Some(Tier::Tier1));
         assert_eq!(PoetryAccent::Atnach.tier(), Some(Tier::Tier1));
@@ -1373,7 +1414,6 @@ where the Meteg comes before the Silluq!"#,
 mod tests {
     use super::*;
     use crate::Accent;
-    use strum::IntoEnumIterator;
     // ===== BASIC VARIANT COUNT TESTS =====
 
     #[test]
@@ -1385,7 +1425,7 @@ mod tests {
     #[test]
     fn test_disjunctive_vs_conjunctive_split() {
         // Disjunctives are indices 0-11 (12 total)
-        // Conjunctives are indices 12-23 (11 total)
+        // Conjunctives are indices 12-23 (12 total)
         let disjunctives = PoetryAccent::iter()
             .filter(|a| matches!(a.category(), Some(crate::AccentCategory::Disjunctive)))
             .count();
@@ -1409,9 +1449,7 @@ mod tests {
 #[cfg(test)]
 mod derive_trait_tests {
     use super::*;
-    use crate::accent::disjunctive_groups::DisjunctiveGroup;
     use crate::Accent;
-    use strum::IntoEnumIterator;
 
     // ===== DEFAULT TRAIT TESTS =====
 
@@ -1614,19 +1652,6 @@ mod derive_trait_tests {
 
     // --- Compound Type Method ---
 
-    #[test]
-    fn test_compound_type_some_and_none() {
-        // Some accents are compound (have secondary marks)
-        //let silluq = PoetryAccent::Silluq;
-
-        // Check if compound_type returns None or Some for various accents
-        for accent in PoetryAccent::iter() {
-            let ct = accent.compound_type();
-            // Either Some or None is valid depending on accent
-            assert!(ct.is_some() || ct.is_none()); // Tautology - just exercising the method
-        }
-    }
-
     // --- Cantillation Mark Methods ---
 
     #[test]
@@ -1664,34 +1689,6 @@ mod derive_trait_tests {
         }
     }
 
-    // --- Notes Method ---
-
-    #[test]
-    fn test_notes_returns_option() {
-        for accent in PoetryAccent::iter() {
-            let notes = accent.notes();
-            // Some have notes, some don't - both valid
-            assert!(!notes.is_none() || notes.is_none());
-        }
-    }
-
-    #[test]
-    fn test_specific_notes_check() {
-        // Check that at least one accent has notes
-        let mut found_notes = false;
-
-        for accent in PoetryAccent::iter() {
-            if accent.notes().is_some() {
-                found_notes = true;
-                break;
-            }
-        }
-
-        // If library has any notes documented, this should be true
-        // Otherwise all None is also valid
-        assert!(!found_notes || found_notes);
-    }
-
     // --- Relative Strength Method ---
 
     #[test]
@@ -1711,12 +1708,16 @@ mod derive_trait_tests {
     }
 
     #[test]
-    fn test_strength_numbering_system() {
+
+    fn test_rank_numbering_system() {
         // Lower numbers = stronger disjunctives
-        if let Some(s1) = PoetryAccent::Silluq.rank() {
-            // Silluq should be very strong (low number)
-            assert!(s1 <= 5); // Should be in top strength range
-        }
+        let s1 = PoetryAccent::Silluq
+            .rank()
+            .expect("Silluq is disjunctive and must have a rank");
+        assert!(
+            s1 <= 5,
+            "Silluq should be in the top strength range, got {s1}"
+        );
     }
 
     // --- Group Level Method ---
@@ -1739,24 +1740,11 @@ mod derive_trait_tests {
 
     #[test]
     fn test_silluq_is_top_tier() {
-        // Silluq should be Tier 1 (strongest)
-        if let Some(level) = PoetryAccent::Silluq.tier() {
-            assert_eq!(level, crate::Tier::Tier1);
-        }
+        let level = PoetryAccent::Silluq
+            .tier()
+            .expect("Silluq is disjunctive and must have a tier");
+        assert_eq!(level, crate::Tier::Tier1);
     }
-
-    // --- Cantillation Symbol Method ---
-
-    // --- Alternate Names Method ---
-
-    // #[test]
-    // fn test_alternate_names_returns_none_currently() {
-    //     // Currently all return None (TODO mentioned in code)
-    //     for accent in PoetryAccent::iter() {
-    //         let alts = accent.alternate_names();
-    //         assert_eq!(alts, None); // Confirms current implementation
-    //     }
-    // }
 
     // ===== DERIVED TRAIT TESTS =====
 
@@ -1888,7 +1876,7 @@ mod derive_trait_tests {
         let _primary = accent.primary_cantillation_mark();
         let _secondary = accent.secondary_cantillation_mark();
         let _notes = accent.notes();
-        let _strength = accent.rank();
+        let _rank = accent.rank();
         let _level = accent.tier();
         let _alts = accent.alternate_names();
         let _display = format!("{}", accent);
@@ -1953,7 +1941,7 @@ mod derive_trait_tests {
         // Replicate the example from module documentation
         let accent = PoetryAccent::OlehWeYored;
         let _display = format!("{}", accent); // Should print: "Oleh WeYored (עולה ויורד), meaning: ..."
-        let _strength = accent.rank();
+        let _rank = accent.rank();
 
         assert_eq!(accent.english_name(), "Oleh WeYored");
     }
@@ -2011,15 +1999,6 @@ mod derive_trait_tests {
         assert!(with_notes + without_notes == PoetryAccent::LEN);
     }
 
-    #[test]
-    fn test_notes_specific_accent() {
-        let silluq = PoetryAccent::Silluq;
-        let notes = silluq.notes();
-
-        // Should return Some or None - both valid
-        let _ = notes;
-    }
-
     // ── Compound Type Deep Testing ─────────────────────────────────────
 
     #[test]
@@ -2036,7 +2015,10 @@ mod derive_trait_tests {
         }
 
         // If library has compound types, this should be true
-        let _ = found_some;
+        assert!(
+            found_some,
+            "At least some accents should have a compound type"
+        );
     }
 
     #[test]
@@ -2076,7 +2058,10 @@ mod derive_trait_tests {
         }
 
         // If library has any secondary marks, this should be true
-        let _ = found_some;
+        assert!(
+            found_some,
+            "At least some accents should have a secondary mark"
+        );
     }
 
     #[test]
@@ -2116,26 +2101,25 @@ mod derive_trait_tests {
     }
 
     #[test]
-    fn test_strength_hierarchy_ordering() {
-        // Verify stronger accents have lower strength numbers
-        let silluq_strength = PoetryAccent::Silluq.rank();
-        let atnach_strength = PoetryAccent::Atnach.rank();
-
-        // Both should have strengths
-        assert!(silluq_strength.is_some());
-        assert!(atnach_strength.is_some());
-
-        // Silluq should be >= as strong as Atnach (lower or equal number)
-        if let (Some(s1), Some(s2)) = (silluq_strength, atnach_strength) {
-            assert!(s1 <= s2 || s1 >= s2); // Just exercise comparison
-        }
+    fn test_rank_hierarchy_ordering() {
+        // Lower rank number = stronger pause; Silluq must be at least as strong as Atnach
+        let s1 = PoetryAccent::Silluq
+            .rank()
+            .expect("Silluq must have a rank");
+        let s2 = PoetryAccent::Atnach
+            .rank()
+            .expect("Atnach must have a rank");
+        assert!(
+            s1 <= s2,
+            "Silluq ({s1}) must not rank weaker than Atnach ({s2})"
+        );
     }
 
     // ── Group Level Deep Testing ───────────────────────────────────────
 
     #[test]
     fn test_tier_resolve_path() {
-        // Test the resolve_disjunctive_group → into_public_level path
+        // Test the resolve_disjunctive_group → to_public_level path
         for accent in PoetryAccent::iter() {
             let level = accent.tier();
 
@@ -2254,49 +2238,11 @@ mod derive_trait_tests {
         let _alt3 = secondary.alternate_names();
     }
 
-    // ── Resolve Disjunctive Group Integration Tests ────────────────────
-
-    #[test]
-    fn test_resolve_disjunctive_group_integration() {
-        // Test that resolve_disjunctive_group integrates correctly
-        let silluq = PoetryAccent::Silluq.into();
-        let munach = PoetryAccent::Munach.into();
-
-        // Silluq should resolve to a group
-        let silluq_group = resolve_disjunctive_group(silluq);
-        assert!(
-            silluq_group.is_some(),
-            "Silluq should have a disjunctive group"
-        );
-
-        // Munach (conjunctive) should not
-        let munach_group = resolve_disjunctive_group(munach);
-        assert!(
-            munach_group.is_none(),
-            "Munach should have no disjunctive group"
-        );
-    }
-
-    #[test]
-    fn test_into_public_level_all_mappings() {
-        // Test all DisjunctiveGroup → Tier conversions
-
-        let mappings = [
-            (DisjunctiveGroup::PoetryTier1, Some(Tier::Tier1)),
-            (DisjunctiveGroup::PoetryTier2, Some(Tier::Tier2)),
-            (DisjunctiveGroup::PoetryTier3, Some(Tier::Tier3)),
-        ];
-
-        for (group, expected) in mappings {
-            assert_eq!(group.into_public_level(), expected);
-        }
-    }
-
     // ── Edge Case and Boundary Testing ─────────────────────────────────
 
     #[test]
     fn test_boundary_accent_values() {
-        // Test first (index 0) and last (index 22) variants
+        // Test first (index 0) and last (index 23) variants
         let first = PoetryAccent::Silluq;
         let last = PoetryAccent::Meteg;
 
@@ -2343,36 +2289,14 @@ mod derive_trait_tests {
     }
 
     #[test]
-    fn test_partition_by_strength() {
+    fn test_partition_by_rank() {
         // Partition accents by whether they have strength
-        let (with_strength, without_strength): (Vec<_>, Vec<_>) =
+        let (with_rank, without_rank): (Vec<_>, Vec<_>) =
             PoetryAccent::iter().partition(|a| a.rank().is_some());
 
         // Disjunctives should have strength
-        assert!(with_strength.len() > 0);
-        assert!(without_strength.len() > 0);
-    }
-
-    // ── Const Evaluation Tests ─────────────────────────────────────────
-
-    // ── Performance and Efficiency Tests ───────────────────────────────
-
-    #[test]
-    fn test_inline_hint_effectiveness() {
-        // Verify that inline methods are fast (compile-time optimization test)
-        let start = std::time::Instant::now();
-
-        for _ in 0..1000 {
-            for accent in PoetryAccent::iter() {
-                let _ = accent.english_name();
-                let _ = accent.hebrew_name();
-                let _ = accent.primary_cantillation_mark();
-            }
-        }
-
-        let elapsed = start.elapsed();
-        // Should be very fast (< 100ms typically)
-        assert!(elapsed.as_millis() < 500);
+        assert!(with_rank.len() > 0);
+        assert!(without_rank.len() > 0);
     }
 
     // ── Unicode and Encoding Tests ─────────────────────────────────────
@@ -2413,30 +2337,6 @@ mod derive_trait_tests {
     //     }
     // }
 
-    // ── FFI and Interop Tests ──────────────────────────────────────────
-
-    #[test]
-    fn test_repr_u8_ffi_compatibility() {
-        // Verify repr(u8) for FFI compatibility
-        unsafe {
-            let silluq_byte = std::mem::transmute::<PoetryAccent, u8>(PoetryAccent::Silluq);
-            let meteg_byte = std::mem::transmute::<PoetryAccent, u8>(PoetryAccent::Meteg);
-
-            assert_eq!(silluq_byte, 0);
-            assert_eq!(meteg_byte, 23);
-        }
-    }
-
-    #[test]
-    fn test_transmute_roundtrip() {
-        // Test transmute roundtrip
-        let original = PoetryAccent::ReviaGadol;
-        let byte: u8 = unsafe { std::mem::transmute(original) };
-        let recovered: PoetryAccent = unsafe { std::mem::transmute(byte) };
-
-        assert_eq!(original, recovered);
-    }
-
     // ── Comprehensive Coverage Tests ───────────────────────────────────
 
     #[test]
@@ -2471,7 +2371,7 @@ mod derive_trait_tests {
 
             // All meta methods
             let _notes = accent.notes();
-            let _strength = accent.rank();
+            let _rank = accent.rank();
             let _level = accent.tier();
             let _alts = accent.alternate_names();
 

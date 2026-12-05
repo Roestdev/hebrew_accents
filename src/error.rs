@@ -73,7 +73,7 @@ use thiserror::Error;
 /// - **Punctuation**:
 ///   - Vertical Bar *(U+007C)* - Alternative Paseq representation
 ///
-#[derive(Error, Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Error, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SentenceContextError {
     /// Character outside the allowed set was encountered.
     ///

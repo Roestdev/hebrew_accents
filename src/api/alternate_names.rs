@@ -23,7 +23,7 @@
 /// | Dechi        | Tiphcha            |
 /// | Mehuppakh    | Mahpakh            |
 ///
-#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct AlternateNames {
     /// Hebrew name of the accent
     pub hebrew_name: &'static str,

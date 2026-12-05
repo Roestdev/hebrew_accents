@@ -3,6 +3,7 @@
 // TODO test_impl
 //! This file contains all static data of the 'Hebrew Accents'
 
+use crate::accent::disjunctive_groups::DisjunctiveGroup;
 use crate::accent::{
     AccentMetaData, CantillationSymbol, InternalAccentCategory, InternalAccentKind,
     InternalAlternateNames, InternalCompoundType, TRADITION_NAMES_ATNACH_HAPHUKH,
@@ -30,45 +31,14 @@ use crate::mark::{
     MARK_YETIV, MARK_ZAQEF_GADOL, MARK_ZAQEF_QATON, MARK_ZARQA, MARK_ZINOR,
 };
 
-pub(crate) const SILLUQ_INFO: AccentMetaData = AccentMetaData {
-    english_name: "Silluq",
-    hebrew_name: "סִלּוּק",
-    hebrew_concept: "close, cessation",
-    sbl_academic: "sillûq",
-    cantillation_symbol: CantillationSymbol {
-        primary_mark: &MARK_METEG,
-        secondary_mark: None,
-    },
-    alternate_names: None,
-    compound_type: None,
-    notes: Some(
-        r#"The terms Silluq and Sof Pasuq are indifferently used for the final accent of 
-the verse. It is possible to have both a Silluq and Meteg in one word,
-where the Meteg comes before the Silluq. The Silluq appears once per verse."#,
-    ),
-    kind: Some(InternalAccentKind::Primary),
-    category: Some(InternalAccentCategory::Disjunctive),
-    traditions: TRADITION_NAMES_SILLUQ,
+pub(crate) const SILLUQ_PROSE_INFO: AccentMetaData = AccentMetaData {
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier1),
+    ..SILLUQ_COMMON_INFO
 };
 
-pub(crate) const ATNACH_INFO: AccentMetaData = AccentMetaData {
-    english_name: "Atnach",
-    hebrew_name: "אַתְנַח",
-    hebrew_concept: "a causing to rest",
-    sbl_academic: "ʾatnaḥ",
-    cantillation_symbol: CantillationSymbol {
-        primary_mark: &MARK_ETNAHTA,
-        secondary_mark: None,
-    },
-    alternate_names: None,
-    compound_type: None,
-    notes: Some(
-        r#"The major disjunctive accent dividing the verse in two halves.
-It appears only once per verse"#,
-    ),
-    kind: Some(InternalAccentKind::Primary),
-    category: Some(InternalAccentCategory::Disjunctive),
-    traditions: TRADITION_NAMES_ETNAHTA,
+pub(crate) const ATNACH_PROSE_INFO: AccentMetaData = AccentMetaData {
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier1),
+    ..ATNACH_COMMON_INFO
 };
 
 pub(crate) const SEGOLTA_INFO: AccentMetaData = AccentMetaData {
@@ -85,6 +55,7 @@ pub(crate) const SEGOLTA_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Appears frequently in prose, preceding Atnach or Silluq."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier2),
     traditions: TRADITION_NAMES_SEGOL,
 };
 
@@ -102,11 +73,11 @@ pub(crate) const SHALSHELET_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Rare accent occurring only four times in the Torah."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier2),
     traditions: TRADITION_NAMES_SHALSHELET,
 };
 
 pub(crate) const ZAQEPH_QATON_INFO: AccentMetaData = AccentMetaData {
-    // TODO QATAN QATON
     english_name: "Zaqeph Qaton",
     hebrew_name: "זָקֵף קָטוֹן",
     hebrew_concept: "small upright or small standing one",
@@ -120,6 +91,7 @@ pub(crate) const ZAQEPH_QATON_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Common disjunctive, often appearing before Zaqeph Gadol or Atnach."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier2),
     traditions: TRADITION_NAMES_ZAQEF_QATON,
 };
 
@@ -137,6 +109,7 @@ pub(crate) const ZAQEPH_GADOL_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Less common than Zaqeph Qaton; appears after Qadma or Azla."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier2),
     traditions: TRADITION_NAMES_ZAQEF_GADOL,
 };
 
@@ -154,6 +127,7 @@ pub(crate) const REVIA_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"probably due to its four-note tune."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier3),
     traditions: TRADITION_NAMES_REVIA,
 };
 
@@ -171,6 +145,7 @@ pub(crate) const TIPHCHA_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"before Atnach and Silluq"#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier2),
     traditions: TRADITION_NAMES_TIPEHA,
 };
 
@@ -188,6 +163,7 @@ pub(crate) const ZARQA_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"before Segolta"#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier3),
     traditions: TRADITION_NAMES_ZARQA,
 };
 
@@ -205,6 +181,7 @@ pub(crate) const PASHTA_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"appears on the last syllable of the word, extending rightward."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier3),
     traditions: TRADITION_NAMES_PASHTA,
 };
 
@@ -222,6 +199,7 @@ pub(crate) const SHENE_PASTIN_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"// TODO"#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier3),
     traditions: TRADITION_NAMES_SHENE_PASHTIN,
 };
 
@@ -239,6 +217,7 @@ pub(crate) const YETIV_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"occasionally substitutes for a Pashta"#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier3),
     traditions: TRADITION_NAMES_YETIV,
 };
 
@@ -256,6 +235,7 @@ pub(crate) const TEVIR_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Often followed by Revia; indicates a melodic break."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier3),
     traditions: TRADITION_NAMES_TEVIR,
 };
 
@@ -278,6 +258,7 @@ pub(crate) const GERESH_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Functions as Level 4 disjunctive; often preceded by Azla."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier4),
     traditions: TRADITION_NAMES_GERESH,
 };
 
@@ -295,26 +276,13 @@ pub(crate) const GERSHAYIM_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Double Geresh; rarer variant appearing in specific syntactic contexts."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier4),
     traditions: TRADITION_NAMES_GERSHAYIM,
 };
 
-pub(crate) const PAZER_INFO: AccentMetaData = AccentMetaData {
-    english_name: "Pazer",
-    hebrew_name: "פָּזֶר",
-    hebrew_concept: "lavish or scatter",
-    sbl_academic: "pāzer",
-    cantillation_symbol: CantillationSymbol {
-        primary_mark: &MARK_PAZER,
-        secondary_mark: None,
-    },
-    alternate_names: None,
-    compound_type: None,
-    notes: Some(
-        r#"Level 4 disjunctive; can appear in place of Zaqeph Qaton in certain conditions."#,
-    ),
-    kind: Some(InternalAccentKind::Primary),
-    category: Some(InternalAccentCategory::Disjunctive),
-    traditions: TRADITION_NAMES_PAZER,
+pub(crate) const PAZER_PROSE_INFO: AccentMetaData = AccentMetaData {
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier4),
+    ..PAZER_COMMON_INFO
 };
 
 pub(crate) const PAZER_GADOL_INFO: AccentMetaData = AccentMetaData {
@@ -336,6 +304,7 @@ pub(crate) const PAZER_GADOL_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Also known as Qarne Pharah; rare variant resembling horns."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier4),
     traditions: TRADITION_NAMES_QARNEY_PARA,
 };
 
@@ -353,6 +322,7 @@ pub(crate) const TELISHA_GEDOLAH_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Level 4 disjunctive; distinct from Telisha Qetannah."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier4),
     traditions: TRADITION_NAMES_TELISHA_GEDOLA,
 };
 
@@ -370,6 +340,7 @@ pub(crate) const LEGARMEH_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Munach with Passeq; Before Revia"#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier4),
     traditions: TRADITION_NAMES_LEGARMEH,
 };
 
@@ -388,6 +359,7 @@ pub(crate) const MUNACH_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Most common conjunctive; precedes disjunctive accents."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Conjunctive),
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_MUNAH,
 };
 
@@ -410,6 +382,7 @@ pub(crate) const MAHPAKH_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Conjunctive accent; in poetry can function as Mehuppakh Legarmeh."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Conjunctive),
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_MAHAPAKH,
 };
 
@@ -427,6 +400,7 @@ pub(crate) const MERKHA_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Lengthens the phrase; often precedes Revia or Telisha."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Conjunctive),
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_MERKHA,
 };
 
@@ -444,6 +418,7 @@ pub(crate) const MERKHA_KEPHULAH_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Merkha duplex"#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Conjunctive),
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_MERKHA_KEFULA,
 };
 
@@ -461,6 +436,7 @@ pub(crate) const DARGA_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Conjunctive accent; synonymous with Qadma in some traditions."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Conjunctive),
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_DARGA,
 };
 
@@ -483,6 +459,7 @@ pub(crate) const AZLA_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"When Geresh: Qadma"#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Conjunctive),
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_QADMA,
 };
 
@@ -500,6 +477,7 @@ pub(crate) const TELISHA_QETANNAH_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Short form of Telisha; conjunctive function."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Conjunctive),
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_TELISHA_QETANA,
 };
 
@@ -522,6 +500,7 @@ pub(crate) const GALGAL_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Conjunctive accent; also known as Yerach Ben Yomo."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Conjunctive),
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_YERAH_BEN_YOMO,
 };
 
@@ -550,6 +529,7 @@ Tipcha (common), Tarḥa, or Me'ayla/Mayela (rare scholarly names)."#,
     ),
     kind: Some(InternalAccentKind::Secondary),
     category: Some(InternalAccentCategory::Conjunctive),
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_TIPEHA,
 };
 
@@ -584,6 +564,7 @@ where the Meteg comes before the Silluq!"#,
     ),
     kind: Some(InternalAccentKind::Secondary),
     category: Some(InternalAccentCategory::Conjunctive),
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_METEG,
 };
 
@@ -593,7 +574,11 @@ where the Meteg comes before the Silluq!"#,
 
 // Disjunctives
 
-// SILLUQ see PROSE section above
+// SILLUQ see common section at the end of the file
+pub(crate) const SILLUQ_POETRY_INFO: AccentMetaData = AccentMetaData {
+    disjunctive_group: Some(DisjunctiveGroup::PoetryTier1),
+    ..SILLUQ_COMMON_INFO
+};
 
 // Oleh Weyored compound accent
 pub(crate) const OLEH_WEYORED_INFO: AccentMetaData = AccentMetaData {
@@ -620,10 +605,15 @@ The alternate BHS naming is fabricated"#,
     ),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::PoetryTier1),
     traditions: TRADITION_NAMES_OLEH_WEYORED,
 };
 
 // ATNACH see PROSE section above
+pub(crate) const ATNACH_POETRY_INFO: AccentMetaData = AccentMetaData {
+    disjunctive_group: Some(DisjunctiveGroup::PoetryTier1),
+    ..ATNACH_COMMON_INFO
+};
 
 pub(crate) const REVIA_GADOL_INFO: AccentMetaData = AccentMetaData {
     english_name: "Revia Gadol",
@@ -639,6 +629,7 @@ pub(crate) const REVIA_GADOL_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Equivalent to Revia in prose."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::PoetryTier2),
     traditions: TRADITION_NAMES_REVIA,
 };
 
@@ -656,6 +647,7 @@ pub(crate) const REVIA_MUGRASH_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Revia with Geresh secondary mark; indicates exiled position."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::PoetryTier2),
     traditions: TRADITION_NAMES_GERESH,
 };
 
@@ -673,6 +665,7 @@ pub(crate) const SHALSHELET_GADOL_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Poetic variant of Shalshelet; larger chain form."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::PoetryTier2),
     traditions: TRADITION_NAMES_SHALSHELET_GADOL,
 };
 
@@ -695,6 +688,7 @@ pub(crate) const TSINNOR_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Poetry equivalent of Zarqa; appears in poetic books."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::PoetryTier2),
     traditions: TRADITION_NAMES_ZARQA,
 };
 
@@ -712,6 +706,7 @@ pub(crate) const REVIA_QATON_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"After that occurs Oleh Weyored"#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::PoetryTier2),
     traditions: TRADITION_NAMES_REVIA,
 };
 
@@ -734,10 +729,15 @@ pub(crate) const DECHI_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Poetry Level 2 disjunctive; related to Tiphcha."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::PoetryTier2),
     traditions: TRADITION_NAMES_DEHI,
 };
 
 // PAZER see PROSE section above
+pub(crate) const PAZER_POETRY_INFO: AccentMetaData = AccentMetaData {
+    disjunctive_group: Some(DisjunctiveGroup::PoetryTier3),
+    ..PAZER_COMMON_INFO
+};
 
 // Mehuppakh Legarmeh compound accent
 pub(crate) const MEHUPPAKH_LEGARMEH_INFO: AccentMetaData = AccentMetaData {
@@ -764,6 +764,7 @@ other traditions may use simpler designations."#,
     ),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::PoetryTier3),
     traditions: TRADITION_NAMES_MEHUPPAKH_LEGARMEH,
 };
 
@@ -782,6 +783,7 @@ pub(crate) const AZLA_LEGARMEH_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Compound disjunctive in poetry; Qadma with Paseq."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::PoetryTier3),
     traditions: TRADITION_NAMES_AZLA_LEGARMEH,
 };
 
@@ -803,6 +805,7 @@ pub(crate) const ILLUY_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"also called Munach superior"#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Conjunctive),
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_ILUY,
 };
 
@@ -822,6 +825,7 @@ pub(crate) const TARCHA_INFO: AccentMetaData = AccentMetaData {
     ),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Conjunctive),
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_TIPEHA,
 };
 
@@ -846,6 +850,7 @@ pub(crate) const MEHUPPAKH_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Poetic conjunctive; variant spelling of Mahpakh."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Conjunctive),
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_MAHAPAKH,
 };
 
@@ -865,6 +870,7 @@ pub(crate) const SHALSHELET_QETANNAH_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Poetic conjunctive; smaller chain form."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Conjunctive),
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_SHALSHELET,
 };
 
@@ -883,6 +889,7 @@ pub(crate) const TSINNORIT_MERKHA_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Compound conjunctive in poetry; Tsinnor with Merkha secondary."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Conjunctive),
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_TSINNORIT_MERKHA,
 };
 
@@ -901,6 +908,7 @@ pub(crate) const TSINNORIT_MAHPAKH_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Compound conjunctive in poetry; Tsinnor with Mahpakh secondary."#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Conjunctive),
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_TSINNORIT_MAHPACH,
 };
 
@@ -919,6 +927,7 @@ pub(crate) const ATNACH_HAPHUKH_INFO: AccentMetaData = AccentMetaData {
     notes: Some(r#"Atnach Haphukh serves Oleh WeYored"#),
     kind: Some(InternalAccentKind::Primary),
     category: Some(InternalAccentCategory::Conjunctive),
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_ATNACH_HAPHUKH,
 };
 
@@ -947,6 +956,7 @@ carry any theological or interpretive meaning beyond marking a boundary"#,
     ),
     kind: None,
     category: None,
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_SOPH_PASUQ,
 };
 
@@ -970,6 +980,7 @@ a single compound word bearing a single primary Hebrew accent."#,
     ),
     kind: None,
     category: None,
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_MAQAF,
 };
 
@@ -1002,7 +1013,75 @@ brief pause before proceeding to the next word."#,
     ),
     kind: None,
     category: None,
+    disjunctive_group: None,
     traditions: TRADITION_NAMES_PASEQ,
+};
+
+/********************************************************
+ *                      COMMON ACCENT INFO's
+ *******************************************************/
+
+const SILLUQ_COMMON_INFO: AccentMetaData = AccentMetaData {
+    english_name: "Silluq",
+    hebrew_name: "סִלּוּק",
+    hebrew_concept: "close, cessation",
+    sbl_academic: "sillûq",
+    cantillation_symbol: CantillationSymbol {
+        primary_mark: &MARK_METEG,
+        secondary_mark: None,
+    },
+    alternate_names: None,
+    compound_type: None,
+    notes: Some(
+        r#"The terms Silluq and Sof Pasuq are indifferently used for the final accent of 
+the verse. It is possible to have both a Silluq and Meteg in one word,
+where the Meteg comes before the Silluq. The Silluq appears once per verse."#,
+    ),
+    kind: Some(InternalAccentKind::Primary),
+    category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: Some(DisjunctiveGroup::ProseTier1),
+    traditions: TRADITION_NAMES_SILLUQ,
+};
+
+const ATNACH_COMMON_INFO: AccentMetaData = AccentMetaData {
+    english_name: "Atnach",
+    hebrew_name: "אַתְנַח",
+    hebrew_concept: "a causing to rest",
+    sbl_academic: "ʾatnaḥ",
+    cantillation_symbol: CantillationSymbol {
+        primary_mark: &MARK_ETNAHTA,
+        secondary_mark: None,
+    },
+    alternate_names: None,
+    compound_type: None,
+    notes: Some(
+        r#"The major disjunctive accent dividing the verse in two halves.
+It appears only once per verse"#,
+    ),
+    kind: Some(InternalAccentKind::Primary),
+    category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: None,
+    traditions: TRADITION_NAMES_ETNAHTA,
+};
+
+const PAZER_COMMON_INFO: AccentMetaData = AccentMetaData {
+    english_name: "Pazer",
+    hebrew_name: "פָּזֶר",
+    hebrew_concept: "lavish or scatter",
+    sbl_academic: "pāzer",
+    cantillation_symbol: CantillationSymbol {
+        primary_mark: &MARK_PAZER,
+        secondary_mark: None,
+    },
+    alternate_names: None,
+    compound_type: None,
+    notes: Some(
+        r#"Level 4 disjunctive; can appear in place of Zaqeph Qaton in certain conditions."#,
+    ),
+    kind: Some(InternalAccentKind::Primary),
+    category: Some(InternalAccentCategory::Disjunctive),
+    disjunctive_group: None,
+    traditions: TRADITION_NAMES_PAZER,
 };
 
 /*

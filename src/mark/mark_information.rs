@@ -782,10 +782,8 @@ mod tests {
         );
 
         assert_eq!(cp.stress_position, StressPosition::Impositive);
-        assert_eq!(
-            cp.stress_position.to_public(),
-            Some(CantillationMarkStressPosition::Impositive)
-        );
+        let public: Option<CantillationMarkStressPosition> = cp.stress_position.into();
+        assert_eq!(public, Some(CantillationMarkStressPosition::Impositive));
     }
 
     #[test]
@@ -800,10 +798,8 @@ mod tests {
         );
 
         assert_eq!(cp.stress_position, StressPosition::Prepositive);
-        assert_eq!(
-            cp.stress_position.to_public(),
-            Some(CantillationMarkStressPosition::Prepositive)
-        );
+        let public: Option<CantillationMarkStressPosition> = cp.stress_position.into();
+        assert_eq!(public, Some(CantillationMarkStressPosition::Prepositive));
     }
 
     #[test]
@@ -818,10 +814,8 @@ mod tests {
         );
 
         assert_eq!(cp.stress_position, StressPosition::Postpositive);
-        assert_eq!(
-            cp.stress_position.to_public(),
-            Some(CantillationMarkStressPosition::Postpositive)
-        );
+        let public: Option<CantillationMarkStressPosition> = cp.stress_position.into();
+        assert_eq!(public, Some(CantillationMarkStressPosition::Postpositive));
     }
 
     #[test]
@@ -836,7 +830,8 @@ mod tests {
         );
 
         assert_eq!(cp.stress_position, StressPosition::NotApplicable);
-        assert_eq!(cp.stress_position.to_public(), None);
+        let public: Option<CantillationMarkStressPosition> = cp.stress_position.into();
+        assert_eq!(public, None);
     }
 
     // ===== UNICODE NAME TESTS =====

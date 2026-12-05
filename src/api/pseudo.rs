@@ -33,7 +33,6 @@ use crate::accent::PSEUDO_ACCENT_TABLE;
 use crate::api::CompoundType;
 use crate::{Accent, AlternateNames};
 use crate::{AccentCategory, AccentKind, CantillationMark, Tier};
-use strum_macros::{EnumCount, EnumIter};
 
 /// Represents a syntactic marker associated with Hebrew cantillation.
 ///
@@ -44,17 +43,16 @@ use strum_macros::{EnumCount, EnumIter};
 ///
 /// # Distinction from True Accents
 ///
-/// | Property | True Accents ([`ProseAccent`](crate::ProseAccent)/[`PoetryAccent`](crate::PoetryAccent)) | Pseudo-Accents |
-/// |----------|--------------------------------------------------------------------------------------------------|----------------|
-/// | Melodic contour | Yes — each has a unique chant melody | No — structural only |
-/// | Disjunctive/conjunctive role | Yes — phrases are built around them | No — modifies accent behavior |
-/// | `rank()` | Returns `Some(u8)` | Always returns `None` |
-/// | `tier()` | Returns `Some` for disjunctives | Always returns `None` |
+/// | Property                     | True Accents ([`ProseAccent`](crate::ProseAccent)/[`PoetryAccent`](crate::PoetryAccent)) | Pseudo-Accents                |
+/// |------------------------------|------------------------------------------------------------------------------- ----------|-------------------------------|
+/// | Melodic contour              | Yes — each has a unique chant melody                                                     | No — structural only          |
+/// | Disjunctive/conjunctive role | Yes — phrases are built around them                                                      | No — modifies accent behavior |
+/// | `rank()`                     | Returns `Some(u8)`                                                                       | Always returns `None`         |
+/// | `tier()`                     | Returns `Some` for disjunctives                                                          | Always returns `None`         |
 ///
 /// # Representation
 ///
 /// - `#[repr(u8)]` — Each variant is stored as a single byte.
-/// - `EnumCount` / `EnumIter` — Auto-derived count and iteration.
 /// - Discriminant values are **explicit and consecutive**.
 ///
 /// # Example
@@ -68,7 +66,7 @@ use strum_macros::{EnumCount, EnumIter};
 /// println!("{}", mark); // "Soph Pasuq (סוֹף פָּסוּק), meaning: end of verse"
 /// ```
 #[repr(u8)]
-#[derive(EnumCount, EnumIter, Debug, Copy, Clone, Eq, PartialEq, Hash, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum PseudoAccent {
     /// **Soph Pasuq** (סוֹף פָּסוּק) — "end of a verse/sentence"
     ///
@@ -149,9 +147,26 @@ pub enum PseudoAccent {
 }
 
 impl PseudoAccent {
-    /// The total number of pseudo-accent variants.
-    pub const LEN: usize = <Self as strum::EnumCount>::COUNT;
+    /// All pseudo-accent variants, in discriminant order.
+    pub const ALL: [PseudoAccent; Self::LEN] = [
+        PseudoAccent::SophPasuq,
+        PseudoAccent::Maqqaph,
+        PseudoAccent::Paseq,
+    ];
 
+    /// The total number of pseudo-accent variants.
+    ///
+    /// The exhaustive `match` (no wildcard arm) is a compile-time tripwire:
+    /// adding or removing a variant breaks this arm and refuses to build
+    /// until you update it.
+    pub const LEN: usize = match Self::SophPasuq {
+        PseudoAccent::SophPasuq | PseudoAccent::Maqqaph | PseudoAccent::Paseq => 3,
+    };
+
+    /// Iterates over all variants in discriminant order.
+    pub fn iter() -> impl Iterator<Item = PseudoAccent> {
+        Self::ALL.into_iter()
+    }
     /// Returns the discriminant as `usize`, suitable for direct table indexing.
     ///
     /// This is safe to use with `PSEUDO_ACCENT_TABLE` because the enum's
@@ -207,8 +222,9 @@ impl Accent for PseudoAccent {
 
     #[inline]
     fn kind(&self) -> Option<AccentKind> {
-        let table_entry = &PSEUDO_ACCENT_TABLE[self.as_index()];
-        table_entry.kind.map(|priv_kind| priv_kind.into())
+        PSEUDO_ACCENT_TABLE[self.as_index()]
+            .kind
+            .map(AccentKind::from)
     }
 
     #[inline]
@@ -220,23 +236,17 @@ impl Accent for PseudoAccent {
 
     #[inline]
     fn compound_type(&self) -> Option<CompoundType> {
-        let table_entry = &PSEUDO_ACCENT_TABLE[self.as_index()];
-        table_entry
+        PSEUDO_ACCENT_TABLE[self.as_index()]
             .compound_type
-            .map(|priv_compound_type| priv_compound_type.into())
+            .map(CompoundType::from)
     }
 
     #[inline]
     fn primary_cantillation_mark(&self) -> CantillationMark {
-        let info = PSEUDO_ACCENT_TABLE[self.as_index()]
+        PSEUDO_ACCENT_TABLE[self.as_index()]
             .cantillation_symbol
-            .primary_mark;
-
-        CantillationMark {
-            symbol: info.symbol,
-            placement: info.position.into(),
-            stress_position: info.stress_position.to_public(),
-        }
+            .primary_mark
+            .into()
     }
 
     #[inline]
@@ -247,7 +257,7 @@ impl Accent for PseudoAccent {
             .map(|info| CantillationMark {
                 symbol: info.symbol,
                 placement: info.position.into(),
-                stress_position: info.stress_position.to_public(),
+                stress_position: info.stress_position.into(),
             })
     }
 
@@ -268,17 +278,15 @@ impl Accent for PseudoAccent {
 
     #[inline]
     fn alternate_names(&self) -> Option<AlternateNames> {
-        let table_entry = &PSEUDO_ACCENT_TABLE[self.as_index()];
-        table_entry
+        PSEUDO_ACCENT_TABLE[self.as_index()]
             .alternate_names
-            .map(|priv_names| priv_names.into())
+            .map(AlternateNames::from)
     }
 }
 
 #[cfg(test)]
 mod test_discriminant {
     use crate::PseudoAccent;
-    use strum::IntoEnumIterator;
 
     #[test]
     fn discriminants_match_indices() {
@@ -453,7 +461,6 @@ brief pause before proceeding to the next word."#
 mod tests {
     use super::*;
     use crate::Accent;
-    use strum::IntoEnumIterator;
 
     // ===== BASIC VARIANT COUNT TESTS =====
 
@@ -975,9 +982,6 @@ mod tests {
 mod tests2 {
     use super::*;
     use crate::Accent;
-    use strum::IntoEnumIterator;
-
-    // Additional tests for uncovered function paths
 
     #[test]
     fn test_as_index_const_evaluation() {
@@ -1344,10 +1348,8 @@ mod tests2 {
     #[test]
     fn test_iterator_exact_size() {
         // Test iterator is ExactSizeIterator
-        let iter = PseudoAccent::iter();
-
-        assert_eq!(iter.len(), 3);
-        assert_eq!(iter.size_hint(), (3, Some(3)));
+        assert_eq!(PseudoAccent::iter().count(), 3);
+        assert_eq!(PseudoAccent::iter().size_hint(), (3, Some(3)));
     }
 
     #[test]

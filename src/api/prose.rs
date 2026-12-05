@@ -45,12 +45,11 @@
 //! println!("Strength: {:?}", accent.rank());
 //! ```
 
-use crate::accent::{resolve_disjunctive_group, resolve_rank};
+use crate::accent::resolve_rank;
 use crate::accent::{BHS_PROSE_RANK_MAP, PROSE_ACCENT_TABLE};
 use crate::api::CompoundType;
 use crate::{Accent, AlternateNames};
 use crate::{AccentCategory, AccentKind, CantillationMark, Tier};
-use strum_macros::{EnumCount, EnumIter};
 
 /// Represents a single Hebrew prose cantillation mark.
 ///
@@ -70,7 +69,6 @@ use strum_macros::{EnumCount, EnumIter};
 ///
 /// - `#[repr(u8)]` — Each variant is stored as a single byte for efficient
 ///   table lookups and FFI compatibility.
-/// - `EnumCount` / `EnumIter` — Auto-derived count and iteration.
 /// - Discriminant values are **explicit and consecutive** to guarantee
 ///   that `self as usize` indexes into `PROSE_ACCENT_TABLE` correctly.
 ///
@@ -90,7 +88,7 @@ use strum_macros::{EnumCount, EnumIter};
 /// println!("{} strength: {:?}", atnach.english_name(), atnach.rank());
 /// ```
 #[repr(u8)]
-#[derive(EnumCount, EnumIter, Debug, Copy, Clone, Eq, PartialEq, Hash, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum ProseAccent {
     /// **Silluq** (סִלּוּק) — "cessation, ending"
     ///
@@ -272,10 +270,83 @@ pub enum ProseAccent {
 }
 
 impl ProseAccent {
+    /// All prose accent variants, in discriminant order.
+    pub const ALL: [ProseAccent; Self::LEN] = [
+        // Disjunctive (0–17)
+        ProseAccent::Silluq,
+        ProseAccent::Atnach,
+        ProseAccent::Segolta,
+        ProseAccent::Shalshelet,
+        ProseAccent::ZaqephQaton,
+        ProseAccent::ZaqephGadol,
+        ProseAccent::Revia,
+        ProseAccent::Tiphcha,
+        ProseAccent::Zarqa,
+        ProseAccent::Pashta,
+        ProseAccent::ShenePastin,
+        ProseAccent::Yetiv,
+        ProseAccent::Tevir,
+        ProseAccent::Geresh,
+        ProseAccent::Gershayim,
+        ProseAccent::Pazer,
+        ProseAccent::PazerGadol,
+        ProseAccent::TelishaGedolah,
+        ProseAccent::Legarmeh,
+        // Conjunctive (19–27)
+        ProseAccent::Munach,
+        ProseAccent::Mahpakh,
+        ProseAccent::Merkha,
+        ProseAccent::MerkhaKephulah,
+        ProseAccent::Darga,
+        ProseAccent::Azla,
+        ProseAccent::TelishaQetannah,
+        ProseAccent::Galgal,
+        ProseAccent::Meayla,
+        // Secondary conjunctive (28)
+        ProseAccent::Meteg,
+    ];
+
     /// The total number of prose accent variants.
     ///
-    /// Composed of 18 disjunctive + 10 conjunctive accents.
-    pub const LEN: usize = <Self as strum::EnumCount>::COUNT;
+    /// The exhaustive `match` (no wildcard arm) is a compile-time tripwire:
+    /// adding or removing a variant breaks this arm and refuses to build
+    /// until you update it.
+    pub const LEN: usize = match Self::Silluq {
+        ProseAccent::Silluq
+        | ProseAccent::Atnach
+        | ProseAccent::Segolta
+        | ProseAccent::Shalshelet
+        | ProseAccent::ZaqephQaton
+        | ProseAccent::ZaqephGadol
+        | ProseAccent::Revia
+        | ProseAccent::Tiphcha
+        | ProseAccent::Zarqa
+        | ProseAccent::Pashta
+        | ProseAccent::ShenePastin
+        | ProseAccent::Yetiv
+        | ProseAccent::Tevir
+        | ProseAccent::Geresh
+        | ProseAccent::Gershayim
+        | ProseAccent::Pazer
+        | ProseAccent::PazerGadol
+        | ProseAccent::TelishaGedolah
+        | ProseAccent::Legarmeh
+        | ProseAccent::Munach
+        | ProseAccent::Mahpakh
+        | ProseAccent::Merkha
+        | ProseAccent::MerkhaKephulah
+        | ProseAccent::Darga
+        | ProseAccent::Azla
+        | ProseAccent::TelishaQetannah
+        | ProseAccent::Galgal
+        | ProseAccent::Meayla
+        | ProseAccent::Meteg => 29,
+    };
+
+    /// Iterates over all variants in discriminant order.
+    pub fn iter() -> impl Iterator<Item = ProseAccent> {
+        Self::ALL.into_iter()
+    }
 
     /// Returns the discriminant as `usize`, suitable for direct table indexing.
     ///
@@ -332,8 +403,9 @@ impl Accent for ProseAccent {
 
     #[inline]
     fn kind(&self) -> Option<AccentKind> {
-        let table_entry = &PROSE_ACCENT_TABLE[self.as_index()];
-        table_entry.kind.map(|priv_kind| priv_kind.into())
+        PROSE_ACCENT_TABLE[self.as_index()]
+            .kind
+            .map(AccentKind::from)
     }
 
     #[inline]
@@ -345,23 +417,17 @@ impl Accent for ProseAccent {
 
     #[inline]
     fn compound_type(&self) -> Option<CompoundType> {
-        let table_entry = &PROSE_ACCENT_TABLE[self.as_index()];
-        table_entry
+        PROSE_ACCENT_TABLE[self.as_index()]
             .compound_type
-            .map(|priv_compound_type| priv_compound_type.into())
+            .map(CompoundType::from)
     }
 
     #[inline]
     fn primary_cantillation_mark(&self) -> CantillationMark {
-        let info = PROSE_ACCENT_TABLE[self.as_index()]
+        PROSE_ACCENT_TABLE[self.as_index()]
             .cantillation_symbol
-            .primary_mark;
-
-        CantillationMark {
-            symbol: info.symbol,
-            placement: info.position.into(),
-            stress_position: info.stress_position.into(),
-        }
+            .primary_mark
+            .into()
     }
 
     #[inline]
@@ -372,7 +438,7 @@ impl Accent for ProseAccent {
             .map(|info| CantillationMark {
                 symbol: info.symbol,
                 placement: info.position.into(),
-                stress_position: info.stress_position.to_public(),
+                stress_position: info.stress_position.into(),
             })
     }
 
@@ -388,22 +454,22 @@ impl Accent for ProseAccent {
 
     #[inline]
     fn tier(&self) -> Option<Tier> {
-        resolve_disjunctive_group((*self).into()).and_then(|g| g.into_public_level())
+        PROSE_ACCENT_TABLE[self.as_index()]
+            .disjunctive_group
+            .map(Tier::from)
     }
 
     #[inline]
     fn alternate_names(&self) -> Option<AlternateNames> {
-        let table_entry = &PROSE_ACCENT_TABLE[self.as_index()];
-        table_entry
+        PROSE_ACCENT_TABLE[self.as_index()]
             .alternate_names
-            .map(|priv_names| priv_names.into())
+            .map(AlternateNames::from)
     }
 }
 
 #[cfg(test)]
 mod test_discriminant {
     use crate::ProseAccent;
-    use strum::IntoEnumIterator;
 
     #[test]
     fn discriminants_match_indices() {
@@ -1497,7 +1563,6 @@ where the Meteg comes before the Silluq!"#
 mod tests {
     use super::*;
     use crate::Accent;
-    use strum::IntoEnumIterator;
 
     // ===== BASIC VARIANT COUNT TESTS =====
 

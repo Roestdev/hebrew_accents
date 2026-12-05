@@ -105,48 +105,16 @@ pub trait Accent {
 
     /// Returns the accent kind (primary or secondary), if applicable.
     ///
-    /// This indicates the (primary versus secondary) stress — phonetic only:
-    /// the one main ta'am per word vs. auxiliary marks like meteg/ga'ya.
+    /// A **primary** accent carries the word's main stress; every accentuated
+    /// word has exactly one, whether disjunctive or conjunctive — primary does
+    /// not mean "high-ranking disjunctive".
     ///
-    /// **Primary accents**
-    /// - carry the main stress on a word (e.g., silluq, munach, pashta).
-    /// - also perform syntactic work (tipcha marks a break; munach marks a join)
-    /// - determine which syllable gets the prominent beat in recitation
+    /// A **secondary** accent (e.g. meteg) marks weaker stress or vowel lengthening
+    /// and is not part of the cantillation hierarchy.
     ///
-    /// Every accentuated word has exactly one primary accent, whether disjunctive
-    /// or conjunctive. This is the main stress of the word, and it simultaneously
-    /// does the syntactic work. So in Beckman's framework, "primary" doesn't rank
-    /// disjunctives against each other at all — a word with a lowly conjunctive
-    /// munach still has that as its primary accent. All accents are equal
-    /// candidates for the primary slot.
-    ///
-    /// **Secondary accents**
-    /// - appear on long words with unstressed syllables at some distance from the
-    ///   main stress (as a rule of thumb, words with three or more syllables might
-    ///   contain a secondary accent)
-    /// - have a core job that is phonological, not the musical-syntactic layer
-    /// - can also clarify parsing — a classic example is marking a word as a
-    ///   construct noun or resolving vocal shewa vs. silent shewa ambiguities
-    ///   (two adjacent shewas: which one is vocal? Meteg answers).
-    /// - are not part of the cantillation hierarchy
-    /// - are sometimes indicated as auxiliary marks
-    ///
-    /// Secondary accents such as meteg (also called ga'ya) mark weaker stress or
-    /// vowel lengthening, often functioning as a "subordinate" stress marker
-    /// alongside or in place of another accent. They can indicate where a
-    /// secondary stress falls within a word or help resolve ambiguities like
-    /// vocal sheva vs. silent sheva.
-    ///
-    /// ## Note
-    ///
-    /// In the Masoretic Text of the Tanakh, each word carries a cantillation mark
-    /// (ta'am) that fulfills two roles: most marks identify the word's stressed
-    /// syllable (typically the ultima), while simultaneously marking the word's
-    /// syntactic function as either conjunctive (connecting) or disjunctive
-    /// (pausal).
-    ///
-    /// These are `distinct dimensions` — one phonological, one grammatical — and
-    /// should not be conflated.
+    /// This is the phonological dimension; see [`Accent::category`] for the
+    /// independent syntactic dimension, and
+    /// [Accent Kinds](crate::docs::accent_kind) for the full framework.
     ///
     /// # Return Value
     ///
@@ -176,16 +144,13 @@ pub trait Accent {
 
     /// Returns the accent category (disjunctive or conjunctive), if applicable.
     ///
-    /// Indicates the word's syntactic relationship to its neighbours.
+    /// Indicates the word's syntactic relationship to its neighbours:
+    /// disjunctive marks pauses/breaks, conjunctive connects words.
     ///
-    /// - **Disjunctive**: Marks pauses/breaks in the text
-    /// - **Conjunctive**: Connects words together
-    ///
-    /// # Return Value
-    ///
-    /// - `Some(AccentCategory::Disjunctive)` for disjunctive accents
-    /// - `Some(AccentCategory::Conjunctive)` for conjunctive accents
-    /// - `None` for pseudo accents (no syntactic function)
+    /// This is the grammatical dimension; see [`Accent::kind`] for the
+    /// independent phonological dimension, and
+    /// [Accent Kinds](crate::docs::accent_kind) for why they must not be
+    /// conflated.
     ///
     /// # Example
     ///
@@ -294,45 +259,48 @@ pub trait Accent {
     #[must_use]
     fn notes(&self) -> Option<&'static str>;
 
-    /// Returns the fine-grained disjunctive strength of this accent
-    /// (BHS Tabula Accentum ordering), where 1 is the strongest pause and
-    /// higher numbers are progressively weaker.
+    /// Returns the fine-grained rank of this accent's disjunctive pause
+    /// strength, using the BHS *Tabula Accentum* ordering, where rank `1`
+    /// is the strongest pause and higher ranks are progressively weaker.
     ///
-    /// Ranking uses a numeric scale where `1` represents the strongest
-    /// (most dominant) accent, and higher numbers indicate progressively weaker
-    /// (more subordinate) accents.
+    /// Ranking applies to the disjunctive hierarchy only; it is unrelated to
+    /// primary vs. secondary stress — see [`Accent::kind`] and
+    /// [Accent Kinds](crate::docs::accent_kind) for how these scales differ.
     ///
-    /// **Note:** The order given in the BHS (*Biblia Hebraica Stuttgartensia*) is
-    /// used; see the [Tabula Accentum](https://www.oakleys.org.uk/files/blog_files/2023/05/tabula_accentuum.pdf)
+    /// For a coarser grouping of these ranks, see [`Accent::tier`].
+    ///
+    /// **Note:** The order given in the BHS (*Biblia Hebraica Stuttgartensia*)
+    /// is used; see the [Tabula Accentum](https://www.oakleys.org.uk/files/blog_files/2023/05/tabula_accentuum.pdf)
     /// of the *Biblia Hebraica Stuttgartensia*.
     ///
     /// # Return Value
     ///
-    /// - **Disjunctive accents** (Prose and Poetry): `Some(u8)` with the strength ranking
-    /// - **Conjunctive accents** (Prose and Poetry): `None` (no ranking)
-    /// - **Pseudo accents**: `None` (no ranking)
+    /// - **Disjunctive accents** (Prose and Poetry): `Some(u8)` with the rank
+    ///   (`1` = strongest pause)
+    /// - **Conjunctive accents** (Prose and Poetry): `None` (not ranked)
+    /// - **Pseudo accents**: `None` (not ranked)
     ///
     /// # Example
     ///
     /// ```rust
     /// use hebrew_accents::{Accent, ProseAccent, PseudoAccent};
     ///
-    /// // Disjunctive accents return strength rankings (1 = strongest)
+    /// // Disjunctive accents return ranks (1 = strongest pause)
     /// let silluq = ProseAccent::Silluq;
     /// let atnach = ProseAccent::Atnach;
     /// let legarmeh = ProseAccent::Legarmeh;
     ///
-    /// // Lower number means stronger accent
+    /// // Lower number means stronger pause
     /// assert_eq!(silluq.rank(), Some(1)); // strongest prose accent
     /// assert_eq!(atnach.rank(), Some(2));
     /// assert_eq!(legarmeh.rank(), Some(18)); // weakest prose accent
     ///
     /// // Compare strength levels programmatically
-    /// if let (Some(s1), Some(s2)) = (silluq.rank(), atnach.rank()) {
-    ///     assert!(s1 < s2, "Lower rank means stronger pause");
+    /// if let (Some(r1), Some(r2)) = (silluq.rank(), atnach.rank()) {
+    ///     assert!(r1 < r2, "Lower rank means stronger pause");
     /// }
     ///
-    /// // Conjunctive and pseudo accents return None (no hierarchy)
+    /// // Conjunctive and pseudo accents return None (not ranked)
     /// let munach = ProseAccent::Munach;
     /// let paseq = PseudoAccent::Paseq;
     /// assert_eq!(munach.rank(), None);

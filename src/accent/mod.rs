@@ -22,7 +22,6 @@ pub(crate) use accent_kind::InternalAccentKind;
 pub(crate) use alternate_names::InternalAlternateNames;
 pub(crate) use cantillation_symbol::display_cantillation_symbol;
 pub(crate) use cantillation_symbol::CantillationSymbol;
-pub(crate) use disjunctive_groups::resolve_disjunctive_group;
 pub(crate) use meta_data::AccentMetaData;
 pub(crate) use poetry_table::POETRY_ACCENT_TABLE;
 pub(crate) use prose_table::PROSE_ACCENT_TABLE;

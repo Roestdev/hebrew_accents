@@ -1,9 +1,7 @@
-// TODO test_derived_traits
-// TODO test subject
 // TODO test_impl
 use crate::api::CompoundType;
 
-#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum InternalCompoundType {
     /// Indicates a normal compound accent
     /// Meaning it consists of two accent marks and sits on one word only
@@ -24,45 +22,81 @@ impl From<InternalCompoundType> for CompoundType {
     }
 }
 
-// TEMPLATE +++++++++++++++++++++++++++++++++++++++++
-
 #[cfg(test)]
-mod tier_error_tests {
-    // TEMPLATE
+mod test_derivable_traits {
     use super::*;
 
-    // #[test]
-    // fn error_displays_correct_messages() {
-    //     assert_eq!(
-    //         InternalCompoundType::InvalidTier(8).to_string(),
-    //         "Invalid Tier value: 8 (valid range: 1-4)"
-    //     );
-    // }
+    const COUNT: usize = match InternalCompoundType::Standard {
+        InternalCompoundType::Standard
+        | InternalCompoundType::ContainsPaseq
+        | InternalCompoundType::CanSpanTwoWords => 3,
+    };
+    const ALL: [InternalCompoundType; COUNT] = [
+        InternalCompoundType::Standard,
+        InternalCompoundType::ContainsPaseq,
+        InternalCompoundType::CanSpanTwoWords,
+    ];
 
-    //#[derive(Error, Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    //Error trait
-    // #[test]
-    // fn implements_std_error() {
-    //     fn assert_error<E: std::error::Error>(_: &E) {}
-    //     assert_error(&InternalCompoundType::InvalidTier(6));
-    // }
-
-    // Debug trait
-    #[test]
-    fn debug_output_contains_variant() {
-        let dbg = format!("{:?}", InternalCompoundType::ContainsPaseq);
-        assert!(
-            dbg.contains("ContainsPaseq"),
-            "unexpected Debug output: {dbg}"
-        );
-        let dbg = format!("{:?}", InternalCompoundType::CanSpanTwoWords);
-        assert!(
-            dbg.contains("CanSpanTwoWords"),
-            "unexpected Debug output: {dbg}"
-        );
+    // helper, used to test Copy trait
+    fn take_ownership(value: InternalCompoundType) -> InternalCompoundType {
+        value
     }
-    // Clone/Copy trait
 
+    // The trait bound itself is part of the (internal) API contract.
+    #[test]
+    fn trait_bounds_hold() {
+        fn assert_traits<T: std::fmt::Debug + Clone + Copy + PartialEq + Eq + std::hash::Hash>() {}
+        assert_traits::<InternalCompoundType>();
+    }
+
+    /// Derived Debug prints the bare variant name.
+    #[test]
+    fn debug_prints_variant_name() {
+        let s = format!("{:?}", InternalCompoundType::Standard);
+        let cstw = format!("{:?}", InternalCompoundType::CanSpanTwoWords);
+        let cp = format!("{:?}", InternalCompoundType::ContainsPaseq);
+        assert_eq!(s, "Standard");
+        assert_eq!(cstw, "CanSpanTwoWords");
+        assert_eq!(cp, "ContainsPaseq");
+    }
+    #[test]
+    fn debug_pretty_print_variant_name() {
+        let pretty_s = format!("{:#?}", InternalCompoundType::Standard);
+        let pretty_cstw = format!("{:#?}", InternalCompoundType::CanSpanTwoWords);
+        let pretty_cp = format!("{:#?}", InternalCompoundType::ContainsPaseq);
+        assert_eq!(pretty_s, "Standard");
+        assert_eq!(pretty_cstw, "CanSpanTwoWords");
+        assert_eq!(pretty_cp, "ContainsPaseq");
+    }
+
+    // Clone only
+    #[test]
+    fn internal_accent_category_is_clone() {
+        fn requires_clone<T: Clone>(_: T) {}
+        fn requires_clone_via_generic<T: Clone>(v: T) -> T {
+            v.clone()
+        }
+
+        requires_clone(InternalCompoundType::ContainsPaseq);
+        // Clone works through a generic bound:
+        let cloned = requires_clone_via_generic(InternalCompoundType::Standard);
+        assert_eq!(cloned, InternalCompoundType::Standard);
+    }
+
+    // Copy only
+    #[test]
+    fn copy_semantics_allow_reuse_after_by_value_use() {
+        let original = InternalCompoundType::Standard;
+
+        // Pass by value: would move a non-Copy type.
+        let returned = take_ownership(original);
+
+        // Original is still usable afterwards
+        // — proof that a copy, not a move, happened.
+        assert_eq!(original, InternalCompoundType::Standard);
+        assert_eq!(returned, original);
+    }
+    // Clone and Copy
     #[test]
     fn clone_and_copy_semantics() {
         let original = InternalCompoundType::Standard;
@@ -71,45 +105,115 @@ mod tier_error_tests {
         assert_eq!(copied, original);
         assert_eq!(cloned, original);
     }
-
-    // #[test]
-    // fn copied_value_is_fully_usable() {
-    //     fn describe(e: InternalCompoundType) -> String {
-    //         e.to_string()
-    //     }
-    //     let err = InternalCompoundType::InvalidTier(6);
-    //     let copy = err; // implicit copy
-    //     assert_eq!(describe(copy), describe(err));
-    // }
-
-    // PartialEq / Eq
     #[test]
-    fn partial_eq_works() {
+    fn clone_produces_equal_value() {
+        for category in [
+            InternalCompoundType::Standard,
+            InternalCompoundType::ContainsPaseq,
+        ] {
+            let cloned = category.clone();
+            assert_eq!(cloned, category);
+            // And since it's Copy, the "moved" original is still usable:
+            let copied = category;
+            assert_eq!(copied, category);
+        }
+    }
+
+    // PartialEq
+    #[test]
+    fn eq_holds_for_identical_variants() {
         assert_eq!(
             InternalCompoundType::Standard,
             InternalCompoundType::Standard
         );
+        assert_eq!(
+            InternalCompoundType::ContainsPaseq,
+            InternalCompoundType::ContainsPaseq
+        );
+    }
+
+    #[test]
+    fn ne_holds_for_distinct_variants() {
         assert_ne!(
             InternalCompoundType::Standard,
             InternalCompoundType::ContainsPaseq
         );
         assert_ne!(
             InternalCompoundType::ContainsPaseq,
-            InternalCompoundType::CanSpanTwoWords
+            InternalCompoundType::Standard
         );
     }
-    // Eq
-    #[test]
-    fn implements_eq() {
-        fn assert_eq_trait<T: Eq>(_: &T) {}
-        assert_eq_trait(&InternalCompoundType::Standard);
-        assert_eq_trait(&InternalCompoundType::ContainsPaseq);
-        assert_eq_trait(&InternalCompoundType::CanSpanTwoWords);
+
+    // Hash
+    use std::collections::hash_map::DefaultHasher;
+    use std::collections::HashSet;
+    use std::hash::{Hash, Hasher};
+
+    /// Helper: hash one value into a u64.
+    fn hash_of(value: &InternalCompoundType) -> u64 {
+        let mut hasher = DefaultHasher::new();
+        value.hash(&mut hasher);
+        hasher.finish()
     }
-    // #[test]
-    // fn equality_against_real_conversion_failure() {
-    //     let err = Tier::try_from(42u8).unwrap_err();
-    //     assert_eq!(err, InternalCompoundType::InvalidTier(42));
-    //     assert_ne!(err, InternalCompoundType::InvalidTier(43));
-    // }
+
+    #[test]
+    fn hash_is_deterministic_for_each_variant() {
+        // Same value, hashed twice through separate hashers,
+        // must produce identical hashes.
+        for value in ALL {
+            assert_eq!(
+                hash_of(&value),
+                hash_of(&value),
+                "{value:?} must hash identically on repeated hashing"
+            );
+        }
+    }
+
+    #[test]
+    fn equal_values_have_equal_hashes() {
+        // The Hash/PartialEq contract: a == b implies hash(a) == hash(b).
+        // For Copy unit variants this reduces to hashing each variant twice.
+        for value in ALL {
+            assert_eq!(hash_of(&value), hash_of(&value.clone()));
+        }
+    }
+
+    #[test]
+    fn different_variants_produce_distinct_hashes() {
+        // Not required by the Hash contract (collisions are legal in
+        // general), but for a tiny fieldless enum a collision between
+        // two variants would make the derived impl suspicious.
+        assert_ne!(
+            hash_of(&InternalCompoundType::Standard),
+            hash_of(&InternalCompoundType::ContainsPaseq),
+            "derived hash should distinguish the two variants"
+        );
+    }
+
+    #[test]
+    fn works_in_hash_set() {
+        let mut set = HashSet::new();
+        set.insert(InternalCompoundType::Standard);
+        set.insert(InternalCompoundType::Standard); // duplicate ignored
+        set.insert(InternalCompoundType::ContainsPaseq);
+
+        assert_eq!(set.len(), 2);
+        assert!(set.contains(&InternalCompoundType::Standard));
+        assert!(set.contains(&InternalCompoundType::ContainsPaseq));
+    }
+
+    #[test]
+    fn works_as_hash_map_key() {
+        use std::collections::HashMap;
+
+        let mut counts: HashMap<InternalCompoundType, usize> = HashMap::new();
+        *counts.entry(InternalCompoundType::Standard).or_insert(0) += 1;
+        *counts.entry(InternalCompoundType::Standard).or_insert(0) += 1;
+        *counts
+            .entry(InternalCompoundType::ContainsPaseq)
+            .or_insert(0) += 1;
+
+        assert_eq!(counts[&InternalCompoundType::Standard], 2);
+        assert_eq!(counts[&InternalCompoundType::ContainsPaseq], 1);
+    }
 }

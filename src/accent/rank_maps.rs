@@ -1,6 +1,3 @@
-// TODO test_derived_traits
-// TODO test subject
-// TODO test_impl
 use crate::api::{PoetryAccent, ProseAccent};
 
 /// Sentinel value indicating "no strength hierarchy".
@@ -75,16 +72,28 @@ pub(crate) const BHS_POETRY_RANK_MAP: [u8; PoetryAccent::LEN] = [
     STRENGTH_NONE, // 23: Meteg
 ];
 
-// // ── Compile-time guards ────────────────────────────────────────────────
+// ── Compile-time guards for BHS_PROSE_RANK_MAP
 
-// /// Ensures no valid strength rank collides with the sentinel.
-// /// Valid ranks are 1–23; `u8::MAX` (255) is reserved.
-// const _: () = assert!(
-//     BHS_PROSE_RANK_MAP.iter().all(|&v| v == STRENGTH_NONE || (1..=23).contains(&v)),
-//     "Prose rank map contains out-of-range strengths"
-// );
+/// Verifies that table length matches enum count.
+const _PROSE_MAP_LENGTH: () = assert!(
+    BHS_PROSE_RANK_MAP.len() == ProseAccent::LEN,
+    "BHS_PROSE_RANK_MAP length mismatch"
+);
 
-// const _: () = assert!(
-//     BHS_POETRY_RANK_MAP.iter().all(|&v| v == STRENGTH_NONE || (1..=23).contains(&v)),
-//     "Poetry rank map contains out-of-range strengths"
-// );
+#[test]
+fn prose_map_length_matches_enum_count() {
+    assert_eq!(BHS_PROSE_RANK_MAP.len(), ProseAccent::LEN);
+}
+
+// ── Compile-time guards for BHS_POETRY_RANK_MAP
+
+/// Verifies that table length matches enum count.
+const _POETRY_MAP_LENGTH: () = assert!(
+    BHS_POETRY_RANK_MAP.len() == PoetryAccent::LEN,
+    "BHS_POETRY_RANK_MAP length mismatch"
+);
+
+#[test]
+fn poetry_map_length_matches_enum_count() {
+    assert_eq!(BHS_POETRY_RANK_MAP.len(), PoetryAccent::LEN);
+}

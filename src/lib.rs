@@ -306,4 +306,10 @@ pub mod docs {
     /// Full documentation for how accents are transliterated.
     #[doc = include_str!("../TRANSLITERATION.md")]
     pub mod transliteration {}
+
+    /// Accent Kinds
+    ///
+    /// The phonological and syntactic dimensions of an accent, and how
+    /// kind, category, rank and tier relate.
+    pub mod accent_kind {}
 }

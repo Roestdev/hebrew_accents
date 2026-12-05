@@ -1,12 +1,10 @@
-// TODO test_derived_traits
-// TODO test subject
-// TODO test_impl
 use crate::accent::accent_information::{
-    ATNACH_INFO, AZLA_INFO, DARGA_INFO, GALGAL_INFO, GERESH_INFO, GERSHAYIM_INFO, LEGARMEH_INFO,
-    MAHPAKH_INFO, MEAYLA_INFO, MERKHA_INFO, MERKHA_KEPHULAH_INFO, METEG_INFO, MUNACH_INFO,
-    PASHTA_INFO, PAZER_GADOL_INFO, PAZER_INFO, REVIA_INFO, SEGOLTA_INFO, SHALSHELET_INFO,
-    SHENE_PASTIN_INFO, SILLUQ_INFO, TELISHA_GEDOLAH_INFO, TELISHA_QETANNAH_INFO, TEVIR_INFO,
-    TIPHCHA_INFO, YETIV_INFO, ZAQEPH_GADOL_INFO, ZAQEPH_QATON_INFO, ZARQA_INFO,
+    ATNACH_PROSE_INFO, AZLA_INFO, DARGA_INFO, GALGAL_INFO, GERESH_INFO, GERSHAYIM_INFO,
+    LEGARMEH_INFO, MAHPAKH_INFO, MEAYLA_INFO, MERKHA_INFO, MERKHA_KEPHULAH_INFO, METEG_INFO,
+    MUNACH_INFO, PASHTA_INFO, PAZER_GADOL_INFO, PAZER_PROSE_INFO, REVIA_INFO, SEGOLTA_INFO,
+    SHALSHELET_INFO, SHENE_PASTIN_INFO, SILLUQ_PROSE_INFO, TELISHA_GEDOLAH_INFO,
+    TELISHA_QETANNAH_INFO, TEVIR_INFO, TIPHCHA_INFO, YETIV_INFO, ZAQEPH_GADOL_INFO,
+    ZAQEPH_QATON_INFO, ZARQA_INFO,
 };
 use crate::accent::AccentMetaData;
 use crate::ProseAccent;
@@ -35,8 +33,8 @@ use crate::ProseAccent;
 /// - Waltke & O'Connor, *Introduction to Biblical Hebrew Syntax* (§§10.2–10.4)
 pub(crate) static PROSE_ACCENT_TABLE: [AccentMetaData; ProseAccent::LEN] = [
     // --------------------Disjunctives
-    SILLUQ_INFO,
-    ATNACH_INFO,
+    SILLUQ_PROSE_INFO, // grouplevel wijkt af
+    ATNACH_PROSE_INFO, // grouplevel wijkt af
     SEGOLTA_INFO,
     SHALSHELET_INFO,
     ZAQEPH_QATON_INFO,
@@ -50,7 +48,7 @@ pub(crate) static PROSE_ACCENT_TABLE: [AccentMetaData; ProseAccent::LEN] = [
     TEVIR_INFO,
     GERESH_INFO,
     GERSHAYIM_INFO,
-    PAZER_INFO,
+    PAZER_PROSE_INFO, // grouplevel wijkt af
     PAZER_GADOL_INFO,
     TELISHA_GEDOLAH_INFO,
     LEGARMEH_INFO,
@@ -74,7 +72,21 @@ const _: () = assert!(
     "PROSE_ACCENT_TABLE length mismatch!"
 );
 
-#[test]
-fn table_length_matches_enum_count() {
-    assert_eq!(PROSE_ACCENT_TABLE.len(), ProseAccent::LEN);
+#[cfg(test)]
+mod test_discriminant {
+    use super::*;
+    use crate::accent::InternalAccentCategory;
+
+    #[test]
+    fn table_length_matches_enum_count() {
+        assert_eq!(PROSE_ACCENT_TABLE.len(), ProseAccent::LEN);
+    }
+
+    #[test]
+    fn category_matches_group_presence() {
+        for entry in PROSE_ACCENT_TABLE {
+            let disjunctive = entry.category == Some(InternalAccentCategory::Disjunctive);
+            assert_eq!(disjunctive, entry.disjunctive_group.is_some());
+        }
+    }
 }

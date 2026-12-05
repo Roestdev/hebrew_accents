@@ -1,13 +1,9 @@
-// TODO test_derived_traits
-// TODO test subject
-// TODO test_impl
-use crate::accent::resolve_disjunctive_group;
 use crate::api::CompoundType;
-use crate::{Accent, AlternateNames, PoetryAccent, ProseAccent, PseudoAccent};
-use crate::{AccentCategory, AccentKind, CantillationMark, Tier};
+use crate::{Accent, AlternateNames, PoetryAccent, ProseAccent, PseudoAccent, Tier};
+use crate::{AccentCategory, AccentKind, CantillationMark};
 
 /// Hebrew Accent, either a Prose or Poetry accent
-#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HebrewAccent {
     /// Prose variant
     Prose(ProseAccent),
@@ -169,8 +165,6 @@ impl HebrewAccent {
     /// }
     /// ```
     pub fn iter() -> impl Iterator<Item = HebrewAccent> {
-        use strum::IntoEnumIterator;
-
         ProseAccent::iter()
             .map(HebrewAccent::from)
             .chain(PoetryAccent::iter().map(HebrewAccent::from))
@@ -432,7 +426,11 @@ impl Accent for HebrewAccent {
 
     #[inline]
     fn tier(&self) -> Option<Tier> {
-        resolve_disjunctive_group(*self).and_then(|g| g.into_public_level())
+        match self {
+            HebrewAccent::Prose(p) => p.tier(),
+            HebrewAccent::Poetry(p) => p.tier(),
+            HebrewAccent::Pseudo(p) => p.tier(),
+        }
     }
 
     #[inline]
@@ -4796,7 +4794,7 @@ brief pause before proceeding to the next word."#
 
 #[cfg(test)]
 mod derive_traits_tests {
-    // #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
+    // #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     // TEMPLATE
     use super::*;
     use std::{

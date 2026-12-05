@@ -14,7 +14,7 @@
 //! - Italian (the tradition of the Italian Jewish community)
 
 /// A specific accent name in one tradition
-#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct AccentName {
     pub(crate) hebrew_name: &'static str,
     pub(crate) sbl_academic: &'static str,
@@ -22,7 +22,7 @@ pub(crate) struct AccentName {
 }
 
 /// Names for an accent across all four Hebrew traditions
-#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct TraditionNames {
     pub(crate) ashkenazi: Option<AccentName>,
     pub(crate) sephardi: Option<AccentName>,
@@ -128,16 +128,6 @@ mod tests {
     }
 
     #[test]
-    fn default_produces_all_none() {
-        let names = TraditionNames::default();
-
-        assert_eq!(names.ashkenazi, None);
-        assert_eq!(names.sephardi, None);
-        assert_eq!(names.italian, None);
-        assert_eq!(names.yemenite, None);
-    }
-
-    #[test]
     fn accent_name_equality_and_inequality() {
         let a = AccentName {
             hebrew_name: "מֶרְכָּא",
@@ -165,14 +155,6 @@ mod tests {
         let b = TraditionNames::uniform("תְּבִיר", "təbîr", "Tevir");
 
         assert_eq!(a, b);
-    }
-
-    #[test]
-    fn tradition_names_inequality_when_default() {
-        let uniform = TraditionNames::uniform("פַּסְתָּא", "pasta", "Pasta");
-        let default = TraditionNames::default();
-
-        assert_ne!(uniform, default);
     }
 
     #[test]

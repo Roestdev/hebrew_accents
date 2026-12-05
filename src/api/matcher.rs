@@ -79,7 +79,7 @@ use std::ops::Range;
 /// assert_eq!(76..78, match_result.range());
 /// assert!(!match_result.is_empty());
 /// ```
-#[derive(Debug, Copy, Clone, Eq, PartialEq)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
 pub struct Match<'h> {
     /// The source text containing the match.
     ///

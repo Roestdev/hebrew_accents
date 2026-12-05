@@ -92,7 +92,7 @@ use crate::sentence::validate_sentence;
 /// let copy = ctx.clone();
 /// assert_eq!(ctx, copy);
 /// ```
-#[derive(Clone, Eq, PartialEq, Hash, Debug)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct SentenceContext {
     /// The actual Hebrew sentence text with cantillation marks.
     ///

@@ -1,6 +1,5 @@
 use hebrew_accents::Accent;
 use hebrew_accents::{HebrewAccent, PoetryAccent, ProseAccent, PseudoAccent};
-use strum::IntoEnumIterator;
 
 #[test]
 fn print_all_accents() {

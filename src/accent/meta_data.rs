@@ -2,6 +2,7 @@
 // TODO test subject
 // TODO test_impl
 //! Main entry point for Hebrew Accent information
+use crate::accent::disjunctive_groups::DisjunctiveGroup;
 use crate::accent::TraditionNames;
 use crate::accent::{
     CantillationSymbol, InternalAccentCategory, InternalAccentKind, InternalAlternateNames,
@@ -9,7 +10,7 @@ use crate::accent::{
 };
 
 /// Contains (non)technical details of a Hebrew Accent
-#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct AccentMetaData {
     /// Official Hebrew name of the accent according to BHS
     pub(crate) hebrew_name: &'static str,
@@ -34,6 +35,8 @@ pub(crate) struct AccentMetaData {
     pub(crate) notes: Option<&'static str>,
     /// Compound Type of the accent
     pub(crate) compound_type: Option<InternalCompoundType>,
+    /// Disjunctive Group of the accent
+    pub(crate) disjunctive_group: Option<DisjunctiveGroup>,
 }
 
 // TODO traditionnames behoren bij een mark

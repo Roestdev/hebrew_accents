@@ -1,10 +1,7 @@
-// TODO test_derived_traits
-// TODO test subject
-// TODO test_impl
 use std::fmt;
 
 /// Hebrew Accent kind — (absence is expressed via `Option<T>`)
-#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AccentKind {
     /// Primary Hebrew accent type
     Primary,

@@ -1,6 +1,3 @@
-// TODO test_derived_traits
-// TODO test subject
-// TODO test_impl
 use crate::{
     accent::accent_information::{MAQQAPH_INFO, PASEQ_INFO, SOPH_PASUQ_INFO},
     accent::AccentMetaData,
@@ -32,7 +29,21 @@ const _: () = assert!(
     "PSEUDO_ACCENT_TABLE length mismatch"
 );
 
-#[test]
-fn table_length_matches_enum_count() {
-    assert_eq!(PSEUDO_ACCENT_TABLE.len(), PseudoAccent::LEN);
+#[cfg(test)]
+mod test_discriminant {
+    use super::*;
+    use crate::accent::InternalAccentCategory;
+
+    #[test]
+    fn table_length_matches_enum_count() {
+        assert_eq!(PSEUDO_ACCENT_TABLE.len(), PseudoAccent::LEN);
+    }
+
+    #[test]
+    fn category_matches_group_presence() {
+        for entry in PSEUDO_ACCENT_TABLE {
+            let disjunctive = entry.category == Some(InternalAccentCategory::Disjunctive);
+            assert_eq!(disjunctive, entry.disjunctive_group.is_some());
+        }
+    }
 }
