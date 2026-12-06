@@ -1,4 +1,3 @@
-// TODO test_impl
 use crate::api::CompoundType;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

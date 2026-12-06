@@ -1,4 +1,3 @@
-// TODO test_impl
 use crate::api::AccentCategory;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -19,20 +18,29 @@ impl From<InternalAccentCategory> for AccentCategory {
 }
 
 #[cfg(test)]
-mod test_from_trait {   
+mod test_from_trait {
     use super::*;
 
     #[test]
     fn from_maps_every_priv_category_to_its_api_category() {
-        let expected: [(InternalAccentCategory, AccentCategory); 2]   = [
-            (InternalAccentCategory::Disjunctive ,AccentCategory::Disjunctive),
-           ( InternalAccentCategory::Conjunctive , AccentCategory::Conjunctive),
+        let expected: [(InternalAccentCategory, AccentCategory); 2] = [
+            (
+                InternalAccentCategory::Disjunctive,
+                AccentCategory::Disjunctive,
+            ),
+            (
+                InternalAccentCategory::Conjunctive,
+                AccentCategory::Conjunctive,
+            ),
         ];
         for (priv_category, api_category) in expected {
-            assert_eq!(AccentCategory::from(priv_category), api_category, "{priv_category:?}");
+            assert_eq!(
+                AccentCategory::from(priv_category),
+                api_category,
+                "{priv_category:?}"
+            );
         }
     }
-
 }
 
 #[cfg(test)]

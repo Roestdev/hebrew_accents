@@ -1,6 +1,3 @@
-// TODO test_derived_traits
-// TODO test subject
-// TODO test_impl
 //! # Sentence Context Management
 //!
 //! This module provides the `SentenceContext` type for representing Hebrew
