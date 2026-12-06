@@ -59,6 +59,32 @@ impl From<MarkPlacement> for CantillationMarkPlacement {
 }
 
 #[cfg(test)]
+mod test_from_trait {
+    use super::*;
+
+    #[test]
+    fn from_maps_every_priv_mark_placement_to_its_api_type() {
+        let expected: [(MarkPlacement, CantillationMarkPlacement); 8] = [
+            ( MarkPlacement::AboveLeft , CantillationMarkPlacement::AboveLeft,),
+            ( MarkPlacement::AboveCenter , CantillationMarkPlacement::AboveCenter,),
+            ( MarkPlacement::AboveRight , CantillationMarkPlacement::AboveRight,),
+            ( MarkPlacement::BelowCenter , CantillationMarkPlacement::BelowCenter,),
+            ( MarkPlacement::BelowRight , CantillationMarkPlacement::BelowRight,),
+            ( MarkPlacement::SofPasuq , CantillationMarkPlacement::SofPasuq,),
+            ( MarkPlacement::Maqqaph , CantillationMarkPlacement::Maqqaph,),
+            ( MarkPlacement::Paseq , CantillationMarkPlacement::Paseq,),
+        ];
+        for (priv_category, api_category) in expected {
+            assert_eq!(
+                CantillationMarkPlacement::from(priv_category),
+                api_category,
+                "{priv_category:?}"
+            );
+        }
+    }
+}
+
+#[cfg(test)]
 mod test_derivable_traits {
     use super::*;
 
