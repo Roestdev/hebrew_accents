@@ -160,8 +160,8 @@ In general all mappings can be resolved using either the [String](https://doc.ru
 
 #### For `ProseAccent` and `PoetryAccents`
 
-- relative_strength() 
-   - gives the relative_strength number of the accent
+- rank() 
+   - gives the rank number of the accent
 - const LEN (total number of accents)
 
 ## Traits

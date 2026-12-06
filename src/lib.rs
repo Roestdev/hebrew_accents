@@ -304,12 +304,13 @@ pub mod docs {
     /// Transliteration Rules
     ///
     /// Full documentation for how accents are transliterated.
-    #[doc = include_str!("../TRANSLITERATION.md")]
+    #[doc = include_str!("../docs/TRANSLITERATION.md")]
     pub mod transliteration {}
 
     /// Accent Kinds
     ///
     /// The phonological and syntactic dimensions of an accent, and how
     /// kind, category, rank and tier relate.
+    #[doc = include_str!("../docs/ACCENT_DIMENSIONS.md")]
     pub mod accent_kind {}
 }
