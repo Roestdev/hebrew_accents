@@ -1,5 +1,3 @@
-// TODO test subject
-// TODO test_impl
 use crate::CantillationMarkPlacement;
 
 /// Canonical position representation for Hebrew cantillation marks.

@@ -1,6 +1,3 @@
-// TODO test_derived_traits
-// TODO test subject
-// TODO test_impl
 use crate::mark::{MarkPlacement, StressPosition};
 
 /// Details on a specific UTF-8 Unicode code-point
