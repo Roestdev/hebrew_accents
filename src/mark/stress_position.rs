@@ -17,17 +17,6 @@ pub(crate) enum StressPosition {
     NotApplicable,
 }
 
-// impl StressPosition {
-//     pub(crate) const fn to_public(self) -> Option<CantillationMarkStressPosition> {
-//         match self {
-//             StressPosition::Impositive => Some(CantillationMarkStressPosition::Impositive),
-//             StressPosition::Postpositive => Some(CantillationMarkStressPosition::Postpositive),
-//             StressPosition::Prepositive => Some(CantillationMarkStressPosition::Prepositive),
-//             StressPosition::NotApplicable => None,
-//         }
-//     }
-// }
-
 #[cfg(test)]
 mod test_usage {
     use crate::CantillationMarkStressPosition;
