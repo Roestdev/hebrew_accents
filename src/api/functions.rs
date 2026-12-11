@@ -40,6 +40,7 @@ pub fn try_derive_context(sentence: &str) -> Result<Context, SentenceContextErro
 ///    is accounted for.
 ///
 /// # Example
+///
 /// ```rust
 /// use hebrew_accents::{cantillation_example, ProseAccent};
 ///
@@ -54,16 +55,16 @@ pub fn cantillation_example(accent: HebrewAccent) -> String {
 #[cfg(test)]
 mod test_try_derive_context {
     use super::*;
-    use crate::{Context, SentenceContextError};
+    //use crate::{Context, SentenceContextError};
 
-    // #[test]
-    // fn example_from_docstring_works() {
-    //     // Test the exact example from the docstring
-    //     let result = try_derive_context("וַיְהִ֣י בְיָמֵ֗י אֲחַשְׁוֵרֹ֡שׁ");
+    #[test]
+    fn example_from_docstring_works() {
+        // Test the exact example from the docstring
+        let result = try_derive_context("וַיְהִ֣י בְיָמֵ֗י אֲחַשְׁוֵרֹ֡שׁ");
 
-    //     // Should succeed (this is from Esther 1:1, prose context)
-    //     assert!(result.is_ok(), "Docstring example should succeed");
-    // }
+        // Should succeed (this is from Esther 1:1, prose context)
+        assert!(result.is_ok(), "Docstring example should succeed");
+    }
 
     // ── Context detection tests ──────────────────────────────────────
 
@@ -176,12 +177,12 @@ mod test_try_derive_context {
 
     // ── Return type correctness tests ─────────────────────────────────
 
-    #[test]
-    fn return_type_is_result_context_error() {
-        let result: Result<Context, SentenceContextError> = try_derive_context("וַיְהִי");
+    // #[test]
+    // fn return_type_is_result_context_error() {
+    //     let result: Result<Context, SentenceContextError> = try_derive_context("וַיְהִי");
 
-        assert!(result.is_ok() || result.is_err());
-    }
+    //     assert!(result.is_ok() || result.is_err());
+    // }
 
     #[test]
     fn error_variant_contains_valid_error() {

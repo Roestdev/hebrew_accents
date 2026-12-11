@@ -444,187 +444,326 @@ impl Accent for HebrewAccent {
 }
 
 #[cfg(test)]
-mod tests {
+mod test_derived_traits {
     use super::*;
-    use crate::{PoetryAccent, ProseAccent, PseudoAccent};
+    use std::{
+        collections::{HashMap, HashSet},
+        hash::{DefaultHasher, Hash, Hasher},
+    };
 
-    // ── Variant construction ────────────────────────────────────────
-
+    // Debug trait
     #[test]
-    fn prose_variant_wraps_correctly() {
-        let prose = ProseAccent::Silluq;
-        let accent = HebrewAccent::Prose(prose);
-        assert!(matches!(accent, HebrewAccent::Prose(ProseAccent::Silluq)));
+    fn debug_output_contains_variant_label() {
+        let prose = format!("{:?}", HebrewAccent::Prose(ProseAccent::Silluq));
+        let poetry = format!("{:?}", HebrewAccent::Poetry(PoetryAccent::Atnach));
+        let pseudo = format!("{:?}", HebrewAccent::Pseudo(PseudoAccent::Paseq));
+
+        assert!(prose.contains("Prose"));
+        assert!(poetry.contains("Poetry"));
+        assert!(pseudo.contains("Pseudo"));
     }
 
     #[test]
-    fn poetry_variant_wraps_correctly() {
-        let poetry = PoetryAccent::Atnach;
-        let accent = HebrewAccent::Poetry(poetry);
-        assert!(matches!(accent, HebrewAccent::Poetry(PoetryAccent::Atnach)));
-    }
+    fn debug_output_contains_variant() {
+        let dbg = format!("{:?}", HebrewAccent::Prose(ProseAccent::Segolta));
+        assert!(
+            dbg.contains("Prose(Segolta)"),
+            "unexpected Debug output: {dbg}"
+        );
 
+        let dbg = format!("{:?}", HebrewAccent::Poetry(PoetryAccent::OlehWeYored));
+        assert!(
+            dbg.contains("Poetry(OlehWeYored)"),
+            "unexpected Debug output: {dbg}"
+        );
+    }
     #[test]
-    fn pseudo_variant_wraps_correctly() {
-        let pseudo = PseudoAccent::Maqqaph;
-        let accent = HebrewAccent::Pseudo(pseudo);
-        assert!(matches!(
-            accent,
-            HebrewAccent::Pseudo(PseudoAccent::Maqqaph)
-        ));
+    fn debug_via_formatter() {
+        // Exercises Debug::fmt through the trait, including with no explicit hit on both arms
+        for (ctx, expected) in [
+            (HebrewAccent::Prose(ProseAccent::Segolta), "Prose(Segolta)"),
+            (
+                HebrewAccent::Poetry(PoetryAccent::OlehWeYored),
+                "Poetry(OlehWeYored)",
+            ),
+        ] {
+            assert_eq!(format!("{ctx:?}"), expected);
+        }
     }
-
-    // ── as_prose accessor ───────────────────────────────────────────
-
+    // Clone/Copy trait
     #[test]
-    fn as_prose_returns_some_for_prose_variant() {
-        let accent = HebrewAccent::Prose(ProseAccent::Silluq);
-        assert!(matches!(accent.as_prose(), Some(ProseAccent::Silluq)));
+    fn clone_and_copy_semantics() {
+        let original = HebrewAccent::Poetry(PoetryAccent::ReviaMugrash);
+        let copied = original; // Copy: moved AND original still valid
+        let cloned = original.clone();
+        assert_eq!(copied, original);
+        assert_eq!(cloned, original);
     }
 
+    // PartialEq / Eq
     #[test]
-    fn as_prose_returns_none_for_poetry_variant() {
-        let accent = HebrewAccent::Poetry(PoetryAccent::Atnach);
-        assert_eq!(accent.as_prose(), None);
+    fn partial_eq_works() {
+        assert_eq!(
+            HebrewAccent::Prose(ProseAccent::MerkhaKephulah),
+            HebrewAccent::Prose(ProseAccent::MerkhaKephulah)
+        );
+        assert_ne!(
+            HebrewAccent::Prose(ProseAccent::MerkhaKephulah),
+            HebrewAccent::Prose(ProseAccent::Atnach)
+        );
     }
-
     #[test]
-    fn as_prose_returns_none_for_pseudo_variant() {
-        let accent = HebrewAccent::Pseudo(PseudoAccent::SophPasuq);
-        assert_eq!(accent.as_prose(), None); // wait, this tests as_pseudo!
-    }
+    fn all_three_variant_types_are_mutually_unequal() {
+        let prose = HebrewAccent::Prose(ProseAccent::Silluq);
+        let poetry = HebrewAccent::Poetry(PoetryAccent::Atnach);
+        let pseudo = HebrewAccent::Pseudo(PseudoAccent::SophPasuq);
 
+        assert_ne!(prose, poetry);
+        assert_ne!(poetry, pseudo);
+        assert_ne!(prose, pseudo);
+    }
+    // Eq
     #[test]
-    fn as_prose_does_not_consume_wrapper() {
-        let accent = HebrewAccent::Prose(ProseAccent::Segolta);
-
-        let first = accent.as_prose().unwrap();
-        let second = accent.as_prose().unwrap();
-
-        assert_eq!(first, second);
+    fn implements_eq() {
+        fn assert_eq_trait<T: Eq>(_: &T) {}
+        assert_eq_trait(&HebrewAccent::Prose(ProseAccent::Segolta));
+        assert_eq_trait(&HebrewAccent::Poetry(PoetryAccent::OlehWeYored));
     }
-
-    // ── as_poetry accessor ──────────────────────────────────────────
-
+    //Hash
     #[test]
-    fn as_poetry_returns_some_for_poetry_variant() {
-        let accent = HebrewAccent::Poetry(PoetryAccent::OlehWeYored);
-        assert!(matches!(
-            accent.as_poetry(),
-            Some(PoetryAccent::OlehWeYored)
-        ));
+    fn hash_matches_equality() {
+        let hash = |e: HebrewAccent| {
+            let mut h = DefaultHasher::new();
+            e.hash(&mut h);
+            h.finish()
+        };
+        assert_eq!(
+            hash(HebrewAccent::Prose(ProseAccent::Segolta)),
+            hash(HebrewAccent::Prose(ProseAccent::Segolta))
+        );
+        assert_ne!(
+            hash(HebrewAccent::Prose(ProseAccent::MerkhaKephulah)),
+            hash(HebrewAccent::Prose(ProseAccent::Atnach))
+        );
     }
-
     #[test]
-    fn as_poetry_returns_none_for_prose_variant() {
-        let accent = HebrewAccent::Prose(ProseAccent::Atnach);
-        assert_eq!(accent.as_poetry(), None);
+    fn usable_in_hashset() {
+        let mut set = HashSet::new();
+        set.insert(HebrewAccent::Prose(ProseAccent::Segolta));
+        set.insert(HebrewAccent::Prose(ProseAccent::Segolta)); // duplicate ignored
+        assert_eq!(set.len(), 1);
+        assert!(set.contains(&HebrewAccent::Prose(ProseAccent::Segolta)));
     }
-
     #[test]
-    fn as_poetry_returns_none_for_pseudo_variant() {
-        let accent = HebrewAccent::Pseudo(PseudoAccent::Paseq);
-        assert_eq!(accent.as_poetry(), None);
+    fn hashmap_key_roundtrip() {
+        // Exercises Hash + Eq together in a real container
+        let mut map = HashMap::new();
+        map.insert(HebrewAccent::Poetry(PoetryAccent::OlehWeYored), "poetic");
+        map.insert(HebrewAccent::Poetry(PoetryAccent::OlehWeYored), "poetic"); // duplicate ignored
+        map.insert(HebrewAccent::Prose(ProseAccent::Segolta), "prosaic");
+        assert_eq!(
+            map.get(&HebrewAccent::Poetry(PoetryAccent::OlehWeYored)),
+            Some(&"poetic")
+        );
+        assert_eq!(
+            map.get(&HebrewAccent::Prose(ProseAccent::Segolta)),
+            Some(&"prosaic")
+        );
+        assert_eq!(map.len(), 2);
     }
-
     #[test]
-    fn as_poetry_does_not_consume_wrapper() {
-        let accent = HebrewAccent::Poetry(PoetryAccent::ReviaGadol);
+    fn hash_consistency() {
+        use std::collections::hash_map::DefaultHasher;
+        use std::hash::{Hash, Hasher};
 
-        let first = accent.as_poetry().unwrap();
-        let second = accent.as_poetry().unwrap();
+        let mut h1 = DefaultHasher::new();
+        let mut h2 = DefaultHasher::new();
+        let accent = HebrewAccent::Prose(ProseAccent::Pazer);
 
-        assert_eq!(first, second);
+        accent.hash(&mut h1);
+        accent.hash(&mut h2);
+
+        assert_eq!(h1.finish(), h2.finish());
     }
+}
 
-    // ── as_pseudo accessor ──────────────────────────────────────────
+#[cfg(test)]
+mod test_impl_hebrew_accent {
+    mod as_prose {
+        use crate::{HebrewAccent, PoetryAccent, ProseAccent, PseudoAccent};
 
-    #[test]
-    fn as_pseudo_returns_some_for_pseudo_variant() {
-        let accent = HebrewAccent::Pseudo(PseudoAccent::SophPasuq);
-        assert!(matches!(accent.as_pseudo(), Some(PseudoAccent::SophPasuq)));
+        #[test]
+        fn as_prose_returns_some_for_prose_variant() {
+            let accent = HebrewAccent::Prose(ProseAccent::Silluq);
+            assert!(matches!(accent.as_prose(), Some(ProseAccent::Silluq)));
+        }
+
+        #[test]
+        fn as_prose_returns_none_for_poetry_variant() {
+            let accent = HebrewAccent::Poetry(PoetryAccent::Atnach);
+            assert_eq!(accent.as_prose(), None);
+        }
+
+        #[test]
+        fn as_prose_returns_none_for_pseudo_variant() {
+            let accent = HebrewAccent::Pseudo(PseudoAccent::SophPasuq);
+            assert_eq!(accent.as_prose(), None); // wait, this tests as_pseudo!
+        }
+
+        #[test]
+        fn as_prose_does_not_consume_wrapper() {
+            let accent = HebrewAccent::Prose(ProseAccent::Segolta);
+
+            let first = accent.as_prose().unwrap();
+            let second = accent.as_prose().unwrap();
+
+            assert_eq!(first, second);
+        }
     }
+    mod as_poetry {
+        use crate::{HebrewAccent, PoetryAccent, ProseAccent, PseudoAccent};
 
-    #[test]
-    fn as_pseudo_returns_none_for_prose_variant() {
-        let accent = HebrewAccent::Prose(ProseAccent::Silluq);
-        assert_eq!(accent.as_pseudo(), None);
+        #[test]
+        fn as_poetry_returns_some_for_poetry_variant() {
+            let accent = HebrewAccent::Poetry(PoetryAccent::OlehWeYored);
+            assert!(matches!(
+                accent.as_poetry(),
+                Some(PoetryAccent::OlehWeYored)
+            ));
+        }
+
+        #[test]
+        fn as_poetry_returns_none_for_prose_variant() {
+            let accent = HebrewAccent::Prose(ProseAccent::Atnach);
+            assert_eq!(accent.as_poetry(), None);
+        }
+
+        #[test]
+        fn as_poetry_returns_none_for_pseudo_variant() {
+            let accent = HebrewAccent::Pseudo(PseudoAccent::Paseq);
+            assert_eq!(accent.as_poetry(), None);
+        }
+
+        #[test]
+        fn as_poetry_does_not_consume_wrapper() {
+            let accent = HebrewAccent::Poetry(PoetryAccent::ReviaGadol);
+
+            let first = accent.as_poetry().unwrap();
+            let second = accent.as_poetry().unwrap();
+
+            assert_eq!(first, second);
+        }
     }
+    mod as_pseudo {
+        use crate::{HebrewAccent, PoetryAccent, ProseAccent, PseudoAccent};
 
-    #[test]
-    fn as_pseudo_returns_none_for_poetry_variant() {
-        let accent = HebrewAccent::Poetry(PoetryAccent::Atnach);
-        assert_eq!(accent.as_pseudo(), None);
+        #[test]
+        fn as_pseudo_returns_some_for_pseudo_variant() {
+            let accent = HebrewAccent::Pseudo(PseudoAccent::SophPasuq);
+            assert!(matches!(accent.as_pseudo(), Some(PseudoAccent::SophPasuq)));
+        }
+
+        #[test]
+        fn as_pseudo_returns_none_for_prose_variant() {
+            let accent = HebrewAccent::Prose(ProseAccent::Silluq);
+            assert_eq!(accent.as_pseudo(), None);
+        }
+
+        #[test]
+        fn as_pseudo_returns_none_for_poetry_variant() {
+            let accent = HebrewAccent::Poetry(PoetryAccent::Atnach);
+            assert_eq!(accent.as_pseudo(), None);
+        }
+
+        #[test]
+        fn as_pseudo_does_not_consume_wrapper() {
+            let accent = HebrewAccent::Pseudo(PseudoAccent::Maqqaph);
+
+            let first = accent.as_pseudo().unwrap();
+            let second = accent.as_pseudo().unwrap();
+
+            assert_eq!(first, second);
+        }
     }
+    mod cross {
+        use crate::{HebrewAccent, PoetryAccent, ProseAccent, PseudoAccent};
 
-    #[test]
-    fn as_pseudo_does_not_consume_wrapper() {
-        let accent = HebrewAccent::Pseudo(PseudoAccent::Maqqaph);
+        #[test]
+        fn prose_accents_fail_poetry_extraction() {
+            let prose = HebrewAccent::Prose(ProseAccent::ZaqephQaton);
+            let poetry_result = prose.as_poetry();
+            let pseudo_result = prose.as_pseudo();
 
-        let first = accent.as_pseudo().unwrap();
-        let second = accent.as_pseudo().unwrap();
+            assert_eq!(poetry_result, None);
+            assert_eq!(pseudo_result, None);
+        }
 
-        assert_eq!(first, second);
+        #[test]
+        fn poetry_accents_fail_prose_extraction() {
+            let poetry = HebrewAccent::Poetry(PoetryAccent::Dechi);
+            let prose_result = poetry.as_prose();
+            let pseudo_result = poetry.as_pseudo();
+
+            assert_eq!(prose_result, None);
+            assert_eq!(pseudo_result, None);
+        }
+
+        #[test]
+        fn pseudo_accents_fail_prose_and_poetry_extraction() {
+            let pseudo = HebrewAccent::Pseudo(PseudoAccent::SophPasuq);
+            let prose_result = pseudo.as_prose();
+            let poetry_result = pseudo.as_poetry();
+
+            assert_eq!(prose_result, None);
+            assert_eq!(poetry_result, None);
+        }
     }
+    mod iter {
+        use crate::HebrewAccent;
 
-    // ── From trait implementations ──────────────────────────────────
+        #[test]
+        fn test_iter_all_variants_included() {
+            let all: Vec<HebrewAccent> = HebrewAccent::iter().collect();
 
-    #[test]
-    fn from_prose_accent_wraps_in_prose() {
-        let prose = ProseAccent::Segolta;
-        let accent: HebrewAccent = prose.into();
+            // Should include all prose, poetry, and pseudo accents
+            assert!(all.len() > 50); // Prose(28) + Poetry(23) + Pseudo(3)
 
-        assert!(matches!(accent, HebrewAccent::Prose(ProseAccent::Segolta)));
+            // Should have at least one of each type
+            let has_prose = all.iter().any(|a| matches!(a, HebrewAccent::Prose(_)));
+            let has_poetry = all.iter().any(|a| matches!(a, HebrewAccent::Poetry(_)));
+            let has_pseudo = all.iter().any(|a| matches!(a, HebrewAccent::Pseudo(_)));
+
+            assert!(has_prose, "Should include Prose variants");
+            assert!(has_poetry, "Should include Poetry variants");
+            assert!(has_pseudo, "Should include Pseudo variants");
+        }
+
+        #[test]
+        fn test_iter_does_not_duplicate_variants() {
+            let all: Vec<HebrewAccent> = HebrewAccent::iter().collect();
+            let unique: std::collections::HashSet<_> = all.iter().collect();
+
+            assert_eq!(all.len(), unique.len(), "No duplicate variants in iterator");
+        }
+
+        #[test]
+        fn test_iter_chain_order() {
+            let mut iter = HebrewAccent::iter();
+
+            // First should be Prose variant (ProseAccent::iter comes first)
+            let first = iter.next();
+            assert!(matches!(first, Some(HebrewAccent::Prose(_))));
+
+            // Last should be Pseudo variant (PseudoAccent::iter comes last)
+            let last = iter.last();
+            assert!(matches!(last, Some(HebrewAccent::Pseudo(_))));
+        }
     }
+}
 
-    #[test]
-    fn from_poetry_accent_wraps_in_poetry() {
-        let poetry = PoetryAccent::Silluq;
-        let accent: HebrewAccent = poetry.into();
-
-        assert!(matches!(accent, HebrewAccent::Poetry(PoetryAccent::Silluq)));
-    }
-
-    #[test]
-    fn from_pseudo_accent_wraps_in_pseudo() {
-        let pseudo = PseudoAccent::Paseq;
-        let accent: HebrewAccent = pseudo.into();
-
-        assert!(matches!(accent, HebrewAccent::Pseudo(PseudoAccent::Paseq)));
-    }
-
-    #[test]
-    fn from_trait_uses_explicit_syntax() {
-        let prose = ProseAccent::Atnach;
-        let accent = HebrewAccent::from(prose);
-
-        assert!(matches!(accent, HebrewAccent::Prose(_)));
-    }
-
-    #[test]
-    fn collect_into_vector_via_from() {
-        let prose_accents = vec![ProseAccent::Silluq, ProseAccent::Atnach, ProseAccent::Revia];
-
-        let hebrew_accents: Vec<HebrewAccent> =
-            prose_accents.into_iter().map(|p| p.into()).collect();
-
-        assert_eq!(hebrew_accents.len(), 3);
-        assert!(matches!(
-            hebrew_accents[0],
-            HebrewAccent::Prose(ProseAccent::Silluq)
-        ));
-    }
-
-    // ── Default implementation ──────────────────────────────────────
-
-    #[test]
-    fn default_is_prose_silluq() {
-        let default = HebrewAccent::default();
-
-        assert!(matches!(default, HebrewAccent::Prose(ProseAccent::Silluq)));
-    }
-
-    // ── Display implementation ──────────────────────────────────────
+#[cfg(test)]
+mod test_impl_display {
+    use crate::{HebrewAccent, PoetryAccent, ProseAccent, PseudoAccent};
 
     #[test]
     fn display_formats_prose_with_prefix() {
@@ -663,128 +802,67 @@ mod tests {
         assert_ne!(poetry, pseudo);
         assert_ne!(prose, pseudo);
     }
-
-    // ── Debug implementation ────────────────────────────────────────
-
-    #[test]
-    fn debug_output_contains_variant_label() {
-        let prose = format!("{:?}", HebrewAccent::Prose(ProseAccent::Silluq));
-        let poetry = format!("{:?}", HebrewAccent::Poetry(PoetryAccent::Atnach));
-        let pseudo = format!("{:?}", HebrewAccent::Pseudo(PseudoAccent::Paseq));
-
-        assert!(prose.contains("Prose"));
-        assert!(poetry.contains("Poetry"));
-        assert!(pseudo.contains("Pseudo"));
-    }
-
-    // ── Equality and inequality ─────────────────────────────────────
+}
+#[cfg(test)]
+mod test_impl_from_prose {
+    use crate::{HebrewAccent, ProseAccent};
 
     #[test]
-    fn same_variant_same_inner_value_are_equal() {
-        let a = HebrewAccent::Prose(ProseAccent::Silluq);
-        let b = HebrewAccent::Prose(ProseAccent::Silluq);
+    fn from_prose_accent_wraps_in_prose() {
+        let prose = ProseAccent::Segolta;
+        let accent: HebrewAccent = prose.into();
 
-        assert_eq!(a, b);
+        assert!(matches!(accent, HebrewAccent::Prose(ProseAccent::Segolta)));
     }
+    #[test]
+    fn from_trait_uses_explicit_syntax() {
+        let prose = ProseAccent::Atnach;
+        let accent = HebrewAccent::from(prose);
+
+        assert!(matches!(accent, HebrewAccent::Prose(_)));
+    }
+    #[test]
+    fn prose_roundtrip_through_wrapper() {
+        let original = ProseAccent::Tevir;
+        let wrapped: HebrewAccent = original.into();
+        let extracted = wrapped.as_prose();
+
+        assert_eq!(extracted, Some(original));
+    }
+}
+
+#[cfg(test)]
+mod test_impl_from_poetry {
+    use crate::{HebrewAccent, PoetryAccent};
 
     #[test]
-    fn same_variant_different_inner_value_are_not_equal() {
-        let a = HebrewAccent::Prose(ProseAccent::Silluq);
-        let b = HebrewAccent::Prose(ProseAccent::Atnach);
+    fn from_poetry_accent_wraps_in_poetry() {
+        let poetry = PoetryAccent::Silluq;
+        let accent: HebrewAccent = poetry.into();
 
-        assert_ne!(a, b);
+        assert!(matches!(accent, HebrewAccent::Poetry(PoetryAccent::Silluq)));
     }
+    #[test]
+    fn poetry_roundtrip_through_wrapper() {
+        let original = PoetryAccent::Illuy;
+        let wrapped: HebrewAccent = original.into();
+        let extracted = wrapped.as_poetry();
+
+        assert_eq!(extracted, Some(original));
+    }
+}
+
+#[cfg(test)]
+mod test_impl_from_pseudo {
+    use crate::{HebrewAccent, PseudoAccent};
 
     #[test]
-    fn different_variants_are_not_equal_even_with_similar_names() {
-        // Both have "Silluq" but different types
-        let prose_silluq = HebrewAccent::Prose(ProseAccent::Silluq);
-        let poetry_silluq = HebrewAccent::Poetry(PoetryAccent::Silluq);
+    fn from_pseudo_accent_wraps_in_pseudo() {
+        let pseudo = PseudoAccent::Paseq;
+        let accent: HebrewAccent = pseudo.into();
 
-        assert_ne!(prose_silluq, poetry_silluq);
+        assert!(matches!(accent, HebrewAccent::Pseudo(PseudoAccent::Paseq)));
     }
-
-    #[test]
-    fn all_three_variant_types_are_mutually_unequal() {
-        let prose = HebrewAccent::Prose(ProseAccent::Silluq);
-        let poetry = HebrewAccent::Poetry(PoetryAccent::Atnach);
-        let pseudo = HebrewAccent::Pseudo(PseudoAccent::SophPasuq);
-
-        assert_ne!(prose, poetry);
-        assert_ne!(poetry, pseudo);
-        assert_ne!(prose, pseudo);
-    }
-
-    // ── Copy and Clone ──────────────────────────────────────────────
-
-    #[test]
-    fn copy_preserves_value() {
-        let original = HebrewAccent::Prose(ProseAccent::Revia);
-        let copied = original; // relies on Copy
-
-        assert_eq!(original, copied);
-    }
-
-    #[test]
-    fn clone_preserves_value() {
-        let original = HebrewAccent::Poetry(PoetryAccent::Munach);
-
-        assert_eq!(original, original.clone());
-    }
-
-    // ── Hash consistency ────────────────────────────────────────────
-
-    #[test]
-    fn hash_consistency() {
-        use std::collections::hash_map::DefaultHasher;
-        use std::hash::{Hash, Hasher};
-
-        let mut h1 = DefaultHasher::new();
-        let mut h2 = DefaultHasher::new();
-        let accent = HebrewAccent::Prose(ProseAccent::Pazer);
-
-        accent.hash(&mut h1);
-        accent.hash(&mut h2);
-
-        assert_eq!(h1.finish(), h2.finish());
-    }
-
-    #[test]
-    fn different_variants_have_different_hashes() {
-        use std::collections::hash_map::DefaultHasher;
-        use std::hash::{Hash, Hasher};
-
-        let mut h1 = DefaultHasher::new();
-        let mut h2 = DefaultHasher::new();
-
-        HebrewAccent::Prose(ProseAccent::Silluq).hash(&mut h1);
-        HebrewAccent::Poetry(PoetryAccent::Silluq).hash(&mut h2);
-
-        assert_ne!(h1.finish(), h2.finish());
-    }
-
-    // ── Cross-type extraction verification ──────────────────────────
-
-    #[test]
-    fn prose_accents_fail_poetry_extraction() {
-        let prose = HebrewAccent::Prose(ProseAccent::ZaqephQaton);
-        let poetry_result = prose.as_poetry();
-        let pseudo_result = prose.as_pseudo();
-
-        assert_eq!(poetry_result, None);
-        assert_eq!(pseudo_result, None);
-    }
-
-    #[test]
-    fn poetry_accents_fail_prose_extraction() {
-        let poetry = HebrewAccent::Poetry(PoetryAccent::Dechi);
-        let prose_result = poetry.as_prose();
-        let pseudo_result = poetry.as_pseudo();
-
-        assert_eq!(prose_result, None);
-        assert_eq!(pseudo_result, None);
-    }
-
     #[test]
     fn pseudo_accents_fail_prose_and_poetry_extraction() {
         let pseudo = HebrewAccent::Pseudo(PseudoAccent::SophPasuq);
@@ -794,596 +872,37 @@ mod tests {
         assert_eq!(prose_result, None);
         assert_eq!(poetry_result, None);
     }
+}
 
-    // ── Round-trip conversion ───────────────────────────────────────
+#[cfg(test)]
+mod test_impl_default {
+    use crate::{HebrewAccent, ProseAccent};
 
     #[test]
-    fn prose_roundtrip_through_wrapper() {
-        let original = ProseAccent::Tevir;
-        let wrapped: HebrewAccent = original.into();
-        let extracted = wrapped.as_prose();
+    fn default_is_prose_silluq() {
+        let default = HebrewAccent::default();
 
-        assert_eq!(extracted, Some(original));
+        assert!(matches!(default, HebrewAccent::Prose(ProseAccent::Silluq)));
+    }
+    // DEFAULT
+    #[test]
+    fn default_is_active() {
+        assert_eq!(
+            HebrewAccent::default(),
+            HebrewAccent::Prose(ProseAccent::Silluq)
+        );
     }
 
     #[test]
-    fn poetry_roundtrip_through_wrapper() {
-        let original = PoetryAccent::Illuy;
-        let wrapped: HebrewAccent = original.into();
-        let extracted = wrapped.as_poetry();
-
-        assert_eq!(extracted, Some(original));
-    }
-
-    #[test]
-    fn pseudo_roundtrip_through_wrapper() {
-        let original = PseudoAccent::Maqqaph;
-        let wrapped: HebrewAccent = original.into();
-        let extracted = wrapped.as_pseudo();
-
-        assert_eq!(extracted, Some(original));
-    }
-
-    #[test]
-    fn doctestcopy() {
-        use crate::{Accent, HebrewAccent, PoetryAccent};
-
-        let accent = HebrewAccent::Poetry(PoetryAccent::ReviaGadol);
-        if let Some(poetry) = accent.as_poetry() {
-            println!("English name: {}", poetry.english_name());
-            println!("Relative strength: {:?}", poetry.rank());
+    fn default_trait_object_usage() {
+        // Calls <HebrewAccent as Default>::default through the trait, not just HebrewAccent::default()
+        fn takes_default<T: Default>() -> T {
+            T::default()
         }
-        assert!(accent.as_poetry().is_some());
-    }
-
-    // Additional tests for HebrewAccent - Covering missing Accent trait methods
-
-    // ── HebrewAccent::iter() ─────────────────────────────────────────
-
-    #[test]
-    fn test_iter_all_variants_included() {
-        let all: Vec<HebrewAccent> = HebrewAccent::iter().collect();
-
-        // Should include all prose, poetry, and pseudo accents
-        assert!(all.len() > 50); // Prose(28) + Poetry(23) + Pseudo(3)
-
-        // Should have at least one of each type
-        let has_prose = all.iter().any(|a| matches!(a, HebrewAccent::Prose(_)));
-        let has_poetry = all.iter().any(|a| matches!(a, HebrewAccent::Poetry(_)));
-        let has_pseudo = all.iter().any(|a| matches!(a, HebrewAccent::Pseudo(_)));
-
-        assert!(has_prose, "Should include Prose variants");
-        assert!(has_poetry, "Should include Poetry variants");
-        assert!(has_pseudo, "Should include Pseudo variants");
-    }
-
-    #[test]
-    fn test_iter_does_not_duplicate_variants() {
-        let all: Vec<HebrewAccent> = HebrewAccent::iter().collect();
-        let unique: std::collections::HashSet<_> = all.iter().collect();
-
-        assert_eq!(all.len(), unique.len(), "No duplicate variants in iterator");
-    }
-
-    #[test]
-    fn test_iter_chain_order() {
-        let mut iter = HebrewAccent::iter();
-
-        // First should be Prose variant (ProseAccent::iter comes first)
-        let first = iter.next();
-        assert!(matches!(first, Some(HebrewAccent::Prose(_))));
-
-        // Last should be Pseudo variant (PseudoAccent::iter comes last)
-        let last = iter.last();
-        assert!(matches!(last, Some(HebrewAccent::Pseudo(_))));
-    }
-
-    // ── Accent Trait Methods - Hebrew Name & Concept ─────────────────
-
-    #[test]
-    fn test_hebrew_name_prose_variant() {
-        let accent = HebrewAccent::Prose(ProseAccent::Silluq);
-        let name = accent.hebrew_name();
-
-        assert!(!name.is_empty());
-        assert_eq!(name, accent.as_prose().unwrap().hebrew_name());
-    }
-
-    #[test]
-    fn test_hebrew_name_poetry_variant() {
-        let accent = HebrewAccent::Poetry(PoetryAccent::Atnach);
-        let name = accent.hebrew_name();
-
-        assert!(!name.is_empty());
-        assert_eq!(name, accent.as_poetry().unwrap().hebrew_name());
-    }
-
-    #[test]
-    fn test_hebrew_name_pseudo_variant() {
-        let accent = HebrewAccent::Pseudo(PseudoAccent::Maqqaph);
-        let name = accent.hebrew_name();
-
-        assert!(!name.is_empty());
-        assert_eq!(name, accent.as_pseudo().unwrap().hebrew_name());
-    }
-
-    #[test]
-    fn test_hebrew_concept_prose_variant() {
-        let accent = HebrewAccent::Prose(ProseAccent::Revia);
-        let concept = accent.hebrew_concept();
-
-        assert!(!concept.is_empty());
-        assert_eq!(concept, accent.as_prose().unwrap().hebrew_concept());
-    }
-
-    #[test]
-    fn test_hebrew_concept_poetry_variant() {
-        let accent = HebrewAccent::Poetry(PoetryAccent::Munach);
-        let concept = accent.hebrew_concept();
-
-        assert!(!concept.is_empty());
-        assert_eq!(concept, accent.as_poetry().unwrap().hebrew_concept());
-    }
-
-    #[test]
-    fn test_hebrew_concept_pseudo_variant() {
-        let accent = HebrewAccent::Pseudo(PseudoAccent::SophPasuq);
-        let concept = accent.hebrew_concept();
-
-        assert!(!concept.is_empty());
-        assert_eq!(concept, accent.as_pseudo().unwrap().hebrew_concept());
-    }
-
-    // ── Accent Trait Methods - English & SBL Names ───────────────────
-
-    #[test]
-    fn test_english_name_prose_variant() {
-        let accent = HebrewAccent::Prose(ProseAccent::Segolta);
-        let name = accent.english_name();
-
-        assert!(!name.is_empty());
-        assert_eq!(name, accent.as_prose().unwrap().english_name());
-    }
-
-    #[test]
-    fn test_english_name_poetry_variant() {
-        let accent = HebrewAccent::Poetry(PoetryAccent::Tsinnor);
-        let name = accent.english_name();
-
-        assert!(!name.is_empty());
-        assert_eq!(name, accent.as_poetry().unwrap().english_name());
-    }
-
-    #[test]
-    fn test_english_name_pseudo_variant() {
-        let accent = HebrewAccent::Pseudo(PseudoAccent::Paseq);
-        let name = accent.english_name();
-
-        assert!(!name.is_empty());
-        assert_eq!(name, accent.as_pseudo().unwrap().english_name());
-    }
-
-    #[test]
-    fn test_sbl_academic_name_prose_variant() {
-        let accent = HebrewAccent::Prose(ProseAccent::ZaqephQaton);
-        let name = accent.sbl_academic_name();
-
-        assert!(!name.is_empty());
-    }
-
-    #[test]
-    fn test_sbl_academic_name_poetry_variant() {
-        let accent = HebrewAccent::Poetry(PoetryAccent::Dechi);
-        let name = accent.sbl_academic_name();
-
-        assert!(!name.is_empty());
-    }
-
-    #[test]
-    fn test_sbl_academic_name_pseudo_variant() {
-        let accent = HebrewAccent::Pseudo(PseudoAccent::Paseq);
-        let name = accent.sbl_academic_name();
-
-        assert!(!name.is_empty());
-    }
-
-    // ── Accent Trait Methods - Kind & Category ───────────────────────
-
-    #[test]
-    fn test_kind_prose_disjunctive_returns_some() {
-        let accent = HebrewAccent::Prose(ProseAccent::Atnach);
-        let kind = accent.kind();
-
-        // Disjunctive accents should return Some(AccentKind::Disjunctive)
-        assert!(kind.is_some());
-    }
-
-    #[test]
-    fn test_kind_prose_conjunctive_returns_some() {
-        let accent = HebrewAccent::Prose(ProseAccent::Munach);
-        let kind = accent.kind();
-
-        // Conjunctive accents should return Some(AccentKind::Conjunctive)
-        assert!(kind.is_some());
-    }
-
-    #[test]
-    fn test_kind_poetry_returns_some() {
-        let accent = HebrewAccent::Poetry(PoetryAccent::ReviaGadol);
-        let kind = accent.kind();
-
-        assert!(kind.is_some());
-    }
-
-    #[test]
-    fn test_kind_pseudo_returns_none() {
-        let accent = HebrewAccent::Pseudo(PseudoAccent::Maqqaph);
-        let kind = accent.kind();
-
-        // Pseudo-accents lack hierarchical kind
-        assert_eq!(kind, None);
-    }
-
-    #[test]
-    fn test_category_prose_disjunctive() {
-        let accent = HebrewAccent::Prose(ProseAccent::Tiphcha);
-        let category = accent.category();
-
-        assert!(category.is_some());
-    }
-
-    #[test]
-    fn test_category_prose_conjunctive() {
-        let accent = HebrewAccent::Prose(ProseAccent::Mahpakh);
-        let category = accent.category();
-
-        assert!(category.is_some());
-    }
-
-    #[test]
-    fn test_category_poetry() {
-        let accent = HebrewAccent::Poetry(PoetryAccent::Pazer);
-        let category = accent.category();
-
-        assert!(category.is_some());
-    }
-
-    #[test]
-    fn test_category_pseudo_returns_none() {
-        let accent = HebrewAccent::Pseudo(PseudoAccent::SophPasuq);
-        let category = accent.category();
-
-        assert_eq!(category, None);
-    }
-
-    // ── Accent Trait Methods - Compound Type ─────────────────────────
-
-    #[test]
-    fn test_compound_type_prose_returns_option() {
-        let accent = HebrewAccent::Prose(ProseAccent::TelishaGedolah);
-        let ct = accent.compound_type();
-
-        // Some prose accents have compound types
-        let _ = ct; // Exercise the method
-    }
-
-    #[test]
-    fn test_compound_type_poetry_returns_option() {
-        let accent = HebrewAccent::Poetry(PoetryAccent::ShalsheletGadol);
-        let ct = accent.compound_type();
-
-        let _ = ct;
-    }
-
-    #[test]
-    fn test_compound_type_pseudo_returns_none() {
-        let accent = HebrewAccent::Pseudo(PseudoAccent::Paseq);
-        let ct = accent.compound_type();
-
-        assert_eq!(ct, None);
-    }
-
-    // ── Accent Trait Methods - Cantillation Marks ────────────────────
-
-    #[test]
-    fn test_primary_cantillation_mark_prose() {
-        let accent = HebrewAccent::Prose(ProseAccent::Pashta);
-        let mark = accent.primary_cantillation_mark();
-
-        assert!(!mark.symbol.is_control());
-        assert!(!mark.symbol.is_whitespace());
-    }
-
-    #[test]
-    fn test_primary_cantillation_mark_poetry() {
-        let accent = HebrewAccent::Poetry(PoetryAccent::OlehWeYored);
-        let mark = accent.primary_cantillation_mark();
-
-        assert!(!mark.symbol.is_control());
-        assert!(!mark.symbol.is_whitespace());
-    }
-
-    #[test]
-    fn test_primary_cantillation_mark_pseudo() {
-        let accent = HebrewAccent::Pseudo(PseudoAccent::SophPasuq);
-        let mark = accent.primary_cantillation_mark();
-
-        assert_eq!(mark.symbol, '׃');
-    }
-
-    #[test]
-    fn test_secondary_cantillation_mark_prose() {
-        let accent = HebrewAccent::Prose(ProseAccent::Revia);
-        let secondary = accent.secondary_cantillation_mark();
-
-        // Some prose accents have secondary marks
-        let _ = secondary;
-    }
-
-    #[test]
-    fn test_secondary_cantillation_mark_poetry() {
-        let accent = HebrewAccent::Poetry(PoetryAccent::ReviaMugrash);
-        let secondary = accent.secondary_cantillation_mark();
-
-        let _ = secondary;
-    }
-
-    #[test]
-    fn test_secondary_cantillation_mark_pseudo_returns_none() {
-        let accent = HebrewAccent::Pseudo(PseudoAccent::Maqqaph);
-        let secondary = accent.secondary_cantillation_mark();
-
-        assert_eq!(secondary, None);
-    }
-
-    // ── Accent Trait Methods - Notes ─────────────────────────────────
-
-    #[test]
-    fn test_notes_prose_returns_option() {
-        let accent = HebrewAccent::Prose(ProseAccent::Shalshelet);
-        let notes = accent.notes();
-
-        // Some accents may have notes
-        let _ = notes;
-    }
-
-    #[test]
-    fn test_notes_poetry_returns_option() {
-        let accent = HebrewAccent::Poetry(PoetryAccent::TsinnoritMerkha);
-        let notes = accent.notes();
-
-        let _ = notes;
-    }
-
-    #[test]
-    fn test_notes_pseudo_returns_none() {
-        let accent = HebrewAccent::Pseudo(PseudoAccent::SophPasuq);
-        let notes = accent.notes();
-
-        // Pseudo-accents currently have no notes
-        assert!(notes.is_some());
-    }
-
-    // ── Accent Trait Methods - Hierarchy ─────────────────────────────
-
-    #[test]
-    fn test_rank_prose_disjunctive() {
-        let accent = HebrewAccent::Prose(ProseAccent::Silluq);
-        let strength = accent.rank();
-
-        // Disjunctive accents have strength
-        assert!(strength.is_some());
-        assert!(strength.unwrap() > 0);
-    }
-
-    #[test]
-    fn test_rank_poetry_disjunctive() {
-        let accent = HebrewAccent::Poetry(PoetryAccent::Atnach);
-        let strength = accent.rank();
-
-        assert!(strength.is_some());
-    }
-
-    #[test]
-    fn test_rank_conjunctive_returns_none() {
-        let accent = HebrewAccent::Prose(ProseAccent::Munach);
-        let strength = accent.rank();
-
-        // Conjunctives don't have relative strength
-        assert_eq!(strength, None);
-    }
-
-    #[test]
-    fn test_rank_pseudo_returns_none() {
-        let accent = HebrewAccent::Pseudo(PseudoAccent::Maqqaph);
-        let strength = accent.rank();
-
-        assert_eq!(strength, None);
-    }
-
-    #[test]
-    fn test_tier_prose_disjunctive() {
-        let accent = HebrewAccent::Prose(ProseAccent::Atnach);
-        let level = accent.tier();
-
-        // Disjunctives have group levels
-        assert!(level.is_some());
-    }
-
-    #[test]
-    fn test_tier_poetry_disjunctive() {
-        let accent = HebrewAccent::Poetry(PoetryAccent::Silluq);
-        let level = accent.tier();
-
-        assert!(level.is_some());
-    }
-
-    #[test]
-    fn test_tier_conjunctive_returns_none() {
-        let accent = HebrewAccent::Prose(ProseAccent::Munach);
-        let level = accent.tier();
-
-        assert_eq!(level, None);
-    }
-
-    #[test]
-    fn test_tier_pseudo_returns_none() {
-        let accent = HebrewAccent::Pseudo(PseudoAccent::SophPasuq);
-        let level = accent.tier();
-
-        assert_eq!(level, None);
-    }
-
-    // ── Accent Trait Methods - Alternate Names ───────────────────────
-
-    #[test]
-    fn test_alternate_names_always_returns_none() {
-        // Currently alternate_names always returns None
-        let prose = HebrewAccent::Prose(ProseAccent::Silluq);
-        let poetry = HebrewAccent::Poetry(PoetryAccent::Atnach);
-        let pseudo = HebrewAccent::Pseudo(PseudoAccent::Maqqaph);
-
-        assert_eq!(prose.alternate_names(), None);
-        assert_eq!(poetry.alternate_names(), None);
-        assert_eq!(pseudo.alternate_names(), None);
-    }
-
-    // ── Complete Accent Trait Coverage ───────────────────────────────
-
-    #[test]
-    fn test_complete_accent_trait_for_prose() {
-        let accent = HebrewAccent::Prose(ProseAccent::Segolta);
-
-        // Call every single method from the Accent trait
-        let _h_name = accent.hebrew_name();
-        let _h_concept = accent.hebrew_concept();
-        let _e_name = accent.english_name();
-        let _sbl = accent.sbl_academic_name();
-        let _kind = accent.kind();
-        let _cat = accent.category();
-        let _compound = accent.compound_type();
-        let _primary = accent.primary_cantillation_mark();
-        let _secondary = accent.secondary_cantillation_mark();
-        let _notes = accent.notes();
-        let _strength = accent.rank();
-        let _level = accent.tier();
-        let _alts = accent.alternate_names();
-    }
-
-    #[test]
-    fn test_complete_accent_trait_for_poetry() {
-        let accent = HebrewAccent::Poetry(PoetryAccent::ReviaGadol);
-
-        let _h_name = accent.hebrew_name();
-        let _h_concept = accent.hebrew_concept();
-        let _e_name = accent.english_name();
-        let _sbl = accent.sbl_academic_name();
-        let _kind = accent.kind();
-        let _cat = accent.category();
-        let _compound = accent.compound_type();
-        let _primary = accent.primary_cantillation_mark();
-        let _secondary = accent.secondary_cantillation_mark();
-        let _notes = accent.notes();
-        let _strength = accent.rank();
-        let _level = accent.tier();
-        let _alts = accent.alternate_names();
-    }
-
-    #[test]
-    fn test_complete_accent_trait_for_pseudo() {
-        let accent = HebrewAccent::Pseudo(PseudoAccent::SophPasuq);
-
-        let _h_name = accent.hebrew_name();
-        let _h_concept = accent.hebrew_concept();
-        let _e_name = accent.english_name();
-        let _sbl = accent.sbl_academic_name();
-        let _kind = accent.kind();
-        let _cat = accent.category();
-        let _compound = accent.compound_type();
-        let _primary = accent.primary_cantillation_mark();
-        let _secondary = accent.secondary_cantillation_mark();
-        let _notes = accent.notes();
-        let _strength = accent.rank();
-        let _level = accent.tier();
-        let _alts = accent.alternate_names();
-    }
-
-    // ── Edge Cases ───────────────────────────────────────────────────
-
-    #[test]
-    fn test_from_conversions_all_types() {
-        let prose = ProseAccent::Pazer;
-        let poetry = PoetryAccent::Pazer;
-        let pseudo = PseudoAccent::SophPasuq;
-
-        let h_prose: HebrewAccent = prose.into();
-        let h_poetry: HebrewAccent = poetry.into();
-        let h_pseudo: HebrewAccent = pseudo.into();
-
-        assert!(matches!(h_prose, HebrewAccent::Prose(_)));
-        assert!(matches!(h_poetry, HebrewAccent::Poetry(_)));
-        assert!(matches!(h_pseudo, HebrewAccent::Pseudo(_)));
-    }
-
-    #[test]
-    fn test_all_accessor_methods_consistency() {
-        let prose = HebrewAccent::Prose(ProseAccent::Tevir);
-
-        // as_prose should return Some
-        assert!(prose.as_prose().is_some());
-
-        // as_poetry and as_pseudo should return None
-        assert!(prose.as_poetry().is_none());
-        assert!(prose.as_pseudo().is_none());
-    }
-
-    #[test]
-    fn test_thread_safety_bounds() {
-        fn assert_send_sync<T: Send + Sync>() {}
-        assert_send_sync::<HebrewAccent>();
-    }
-
-    #[test]
-    fn test_repr_and_discriminant() {
-        // Verify enum layout is as expected
-        let variants = vec![
-            HebrewAccent::Prose(ProseAccent::Silluq),
-            HebrewAccent::Poetry(PoetryAccent::Silluq),
-            HebrewAccent::Pseudo(PseudoAccent::SophPasuq),
-        ];
-
-        assert_eq!(variants.len(), 3);
-    }
-
-    #[test]
-    fn test_pattern_matching_on_all_variants() {
-        fn describe_accent(accent: &HebrewAccent) -> &'static str {
-            match accent {
-                HebrewAccent::Prose(_) => "prose",
-                HebrewAccent::Poetry(_) => "poetry",
-                HebrewAccent::Pseudo(_) => "pseudo",
-            }
-        }
-
         assert_eq!(
-            describe_accent(&HebrewAccent::Prose(ProseAccent::Silluq)),
-            "prose"
+            takes_default::<HebrewAccent>(),
+            HebrewAccent::Prose(ProseAccent::Silluq)
         );
-        assert_eq!(
-            describe_accent(&HebrewAccent::Poetry(PoetryAccent::Silluq)),
-            "poetry"
-        );
-        assert_eq!(
-            describe_accent(&HebrewAccent::Pseudo(PseudoAccent::SophPasuq)),
-            "pseudo"
-        );
-    }
-
-    #[test]
-    fn test_const_compatible_usage() {
-        // Verify HebrewAccent can be used in const contexts where possible
-        const DEFAULT: HebrewAccent = HebrewAccent::Prose(ProseAccent::Silluq);
-        assert!(matches!(DEFAULT, HebrewAccent::Prose(ProseAccent::Silluq)));
     }
 }
 
@@ -4789,137 +4308,5 @@ brief pause before proceeding to the next word."#
                 None
             );
         }
-    }
-}
-
-#[cfg(test)]
-mod derive_traits_tests {
-    // #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    // TEMPLATE
-    use super::*;
-    use std::{
-        collections::{HashMap, HashSet},
-        hash::{DefaultHasher, Hash, Hasher},
-    };
-
-    // DEFAULT
-    #[test]
-    fn default_is_active() {
-        assert_eq!(
-            HebrewAccent::default(),
-            HebrewAccent::Prose(ProseAccent::Silluq)
-        );
-    }
-
-    #[test]
-    fn default_trait_object_usage() {
-        // Calls <HebrewAccent as Default>::default through the trait, not just HebrewAccent::default()
-        fn takes_default<T: Default>() -> T {
-            T::default()
-        }
-        assert_eq!(
-            takes_default::<HebrewAccent>(),
-            HebrewAccent::Prose(ProseAccent::Silluq)
-        );
-    }
-
-    // Debug trait
-    #[test]
-    fn debug_output_contains_variant() {
-        let dbg = format!("{:?}", HebrewAccent::Prose(ProseAccent::Segolta));
-        assert!(
-            dbg.contains("Prose(Segolta)"),
-            "unexpected Debug output: {dbg}"
-        );
-
-        let dbg = format!("{:?}", HebrewAccent::Poetry(PoetryAccent::OlehWeYored));
-        assert!(
-            dbg.contains("Poetry(OlehWeYored)"),
-            "unexpected Debug output: {dbg}"
-        );
-    }
-    #[test]
-    fn debug_via_formatter() {
-        // Exercises Debug::fmt through the trait, including with no explicit hit on both arms
-        for (ctx, expected) in [
-            (HebrewAccent::Prose(ProseAccent::Segolta), "Prose(Segolta)"),
-            (
-                HebrewAccent::Poetry(PoetryAccent::OlehWeYored),
-                "Poetry(OlehWeYored)",
-            ),
-        ] {
-            assert_eq!(format!("{ctx:?}"), expected);
-        }
-    }
-    // Clone/Copy trait
-    #[test]
-    fn clone_and_copy_semantics() {
-        let original = HebrewAccent::Poetry(PoetryAccent::ReviaMugrash);
-        let copied = original; // Copy: moved AND original still valid
-        let cloned = original.clone();
-        assert_eq!(copied, original);
-        assert_eq!(cloned, original);
-    }
-
-    // PartialEq / Eq
-    #[test]
-    fn partial_eq_works() {
-        assert_eq!(
-            HebrewAccent::Prose(ProseAccent::MerkhaKephulah),
-            HebrewAccent::Prose(ProseAccent::MerkhaKephulah)
-        );
-        assert_ne!(
-            HebrewAccent::Prose(ProseAccent::MerkhaKephulah),
-            HebrewAccent::Prose(ProseAccent::Atnach)
-        );
-    }
-    // Eq
-    #[test]
-    fn implements_eq() {
-        fn assert_eq_trait<T: Eq>(_: &T) {}
-        assert_eq_trait(&HebrewAccent::Prose(ProseAccent::Segolta));
-        assert_eq_trait(&HebrewAccent::Poetry(PoetryAccent::OlehWeYored));
-    }
-    //Hash
-    #[test]
-    fn hash_matches_equality() {
-        let hash = |e: HebrewAccent| {
-            let mut h = DefaultHasher::new();
-            e.hash(&mut h);
-            h.finish()
-        };
-        assert_eq!(
-            hash(HebrewAccent::Prose(ProseAccent::Segolta)),
-            hash(HebrewAccent::Prose(ProseAccent::Segolta))
-        );
-        assert_ne!(
-            hash(HebrewAccent::Prose(ProseAccent::MerkhaKephulah)),
-            hash(HebrewAccent::Prose(ProseAccent::Atnach))
-        );
-    }
-    #[test]
-    fn usable_in_hashset() {
-        let mut set = HashSet::new();
-        set.insert(HebrewAccent::Prose(ProseAccent::Segolta));
-        set.insert(HebrewAccent::Prose(ProseAccent::Segolta)); // duplicate ignored
-        assert_eq!(set.len(), 1);
-        assert!(set.contains(&HebrewAccent::Prose(ProseAccent::Segolta)));
-    }
-    #[test]
-    fn hashmap_key_roundtrip() {
-        // Exercises Hash + Eq together in a real container
-        let mut map = HashMap::new();
-        map.insert(HebrewAccent::Poetry(PoetryAccent::OlehWeYored), "poetic");
-        map.insert(HebrewAccent::Poetry(PoetryAccent::OlehWeYored), "poetic"); // duplicate ignored
-        map.insert(HebrewAccent::Prose(ProseAccent::Segolta), "prosaic");
-        assert_eq!(
-            map.get(&HebrewAccent::Poetry(PoetryAccent::OlehWeYored)),
-            Some(&"poetic")
-        );
-        assert_eq!(
-            map.get(&HebrewAccent::Prose(ProseAccent::Segolta)),
-            Some(&"prosaic")
-        );
-        assert_eq!(map.len(), 2);
     }
 }

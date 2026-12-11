@@ -239,12 +239,11 @@ pub(crate) const MARK_PAZER: MarkMetaData = mark_meta_data_constructor(
     "0xd6 0xa1",
 );
 
-// Atnach Hafukh DISABLED - see ticket // TODO
 // ============================================================================
 // ATNAH HAFUKH (U+05A2)
 // ============================================================================
 pub(crate) const MARK_ATNAH_HAFUKH: MarkMetaData = mark_meta_data_constructor(
-    '֢', // TODO
+    '֢',
     MarkPlacement::BelowCenter,
     StressPosition::Impositive,
     "HEBREW ACCENT ATNAH HAFUKH",

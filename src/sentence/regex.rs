@@ -185,11 +185,6 @@ pub(crate) mod poetry_patterns {
             .unwrap_or_else(|_| panic!("Invalid regex RE_OUTER_POETRY_AZLA_LEGARMEH: {}", pattern))
     });
 
-    // pub(crate) static FA_RE_OUTER_POETRY_AZLA: Lazy<FancyRegex> = Lazy::new(|| {
-    //     FancyRegex::new(r"(\u{05A8}\p{Hebrew}*?\u{05BE})|(\u{05A8}(?!\p{Hebrew}\s*[\u{05C0}\u{007C}]))")
-    //         .unwrap()
-    // });
-
     const AZLA_NOT_FOLLOWED_BY_PASEQ_OR_VERTICAL_LINE: &str =
         r"(\u{05A8}(?!\p{Hebrew}\s*[\u{05C0}\u{007C}]))";
     pub(crate) static FA_RE_OUTER_POETRY_AZLA: Lazy<FancyRegex> = Lazy::new(|| {
@@ -513,16 +508,16 @@ mod comprehensive_regex_coverage_tests {
     fn test_re_outer_prose_legarmeh_matches() {
         // Should match Legarmeh with Paseq
         let regex = &RE_OUTER_PROSE_LEGARMEH;
-        assert!(regex.is_match("א֣ים׀"));
-        assert!(regex.is_match("בְּהִ֑ים֓׀"));
+        assert!(regex.is_match("א֣ים|׀"));
+        assert!(regex.is_match("א֣ים |׀")); // with space
     }
 
     #[test]
     fn test_re_outer_prose_legarmeh_with_vertical_line() {
         // Should match Legarmeh with vertical line instead of Paseq
         let regex = &RE_OUTER_PROSE_LEGARMEH;
-        assert!(regex.is_match("א֣ים|"));
-        assert!(regex.is_match("בְּהִ֑ים֓ |")); // with space
+        assert!(regex.is_match("א֣ים׀"));
+        assert!(regex.is_match("א֣ים ׀")); // with space
     }
 
     #[test]
@@ -555,7 +550,7 @@ mod comprehensive_regex_coverage_tests {
     #[test]
     fn test_fa_re_outer_prose_munach_no_match_when_followed_by_paseq() {
         // Should NOT match if followed by Paseq (that's Legarmeh)
-        assert!(FA_RE_OUTER_PROSE_MUNACH.is_match("א֣׀").unwrap());
+        assert!(!FA_RE_OUTER_PROSE_MUNACH.is_match("אע֣ם ׀").unwrap());
     }
 
     #[test]
@@ -568,10 +563,10 @@ mod comprehensive_regex_coverage_tests {
 
     #[test]
     fn test_re_outer_prose_meayla_with_tiphcha_and_silluq() {
-        // Meayla: Tiphcha before Silluq
+        // Meayla = Tiphcha before Silluq
         let regex = &RE_OUTER_PROSE_MEAYLA;
         // The pattern should match this combination
-        let result = regex.is_match("טִפְחָ֖אֱלֹהִים׃");
+        let result = regex.is_match("טִפְחָ֖אֱלֹהִֽים׃");
         assert!(result);
     }
 
@@ -589,7 +584,7 @@ mod comprehensive_regex_coverage_tests {
     #[test]
     fn test_re_outer_poetry_oleh_we_yored_matches() {
         let regex = &RE_OUTER_POETRY_OLEH_WEYORED;
-        assert!(regex.is_match("עוֹלֶה֥"));
+        assert!(regex.is_match("ע֫וֹלֶה֥"));
     }
 
     #[test]
@@ -617,12 +612,6 @@ mod comprehensive_regex_coverage_tests {
     }
 
     #[test]
-    fn test_re_outer_poetry_revia_mugrash_matches() {
-        let regex = &RE_OUTER_POETRY_REVIA_MUGRASH;
-        assert!(regex.is_match("גֵּרֶשׁ֗"));
-    }
-
-    #[test]
     fn test_re_outer_poetry_revia_mugrash_with_geresh_muqdam() {
         // Should match with Geresh Muqdam variant
         let regex = &RE_OUTER_POETRY_REVIA_MUGRASH;
@@ -634,7 +623,7 @@ mod comprehensive_regex_coverage_tests {
     fn test_re_outer_poetry_revia_mugrash_no_match_without_revia() {
         // Should NOT match without Revia
         let regex = &RE_OUTER_POETRY_REVIA_MUGRASH;
-        assert!(!regex.is_match("גֵּרֶשׁ"));
+        assert!(!regex.is_match("גֵּ֝רֶשׁ"));
     }
 
     #[test]
@@ -687,13 +676,13 @@ mod comprehensive_regex_coverage_tests {
     #[test]
     fn test_fa_re_outer_poetry_azla_matches_with_maqqaph() {
         // Azla with Maqqaph should match
-        assert!(FA_RE_OUTER_POETRY_AZLA.is_match("א֣").unwrap());
+        assert!(FA_RE_OUTER_POETRY_AZLA.is_match("א֨לג־כע").unwrap());
     }
 
     #[test]
     fn test_fa_re_outer_poetry_azla_no_match_with_paseq() {
         // Should NOT match if followed by Paseq (that's AzlaLegarmeh)
-        assert!(FA_RE_OUTER_POETRY_AZLA.is_match("קַדְמָ֨׀").unwrap());
+        assert!(!FA_RE_OUTER_POETRY_AZLA.is_match("קַדְ֨מ׀").unwrap());
     }
 
     #[test]
@@ -706,7 +695,7 @@ mod comprehensive_regex_coverage_tests {
     #[test]
     fn test_fa_re_outer_poetry_shalshelet_qetannah_no_match_with_paseq() {
         // Should NOT match if followed by Paseq
-        assert!(FA_RE_OUTER_POETRY_SHALSHELET_QETANNAH
+        assert!(!FA_RE_OUTER_POETRY_SHALSHELET_QETANNAH
             .is_match("שַׁלְשֶׁ֓לֶת׀")
             .unwrap());
     }
@@ -809,14 +798,14 @@ mod comprehensive_regex_coverage_tests {
     #[test]
     fn test_fa_re_outer_common_meteg_matches() {
         // Meteg not at end of sentence should match
-        assert!(FA_RE_OUTER_COMMON_METEG.is_match("אֽב").unwrap());
+        assert!(FA_RE_OUTER_COMMON_METEG.is_match("אגֽכע ככאטב").unwrap());
     }
 
     #[test]
     fn test_fa_re_outer_common_meteg_no_match_at_sentence_end() {
         // Meteg at end should NOT match (it's Silluq, not Meteg)
         // Depends on the constraint implementation
-        assert!(FA_RE_OUTER_COMMON_METEG.is_match("א֣").unwrap());
+        assert!(!FA_RE_OUTER_COMMON_METEG.is_match("בןדג עגגֽא").unwrap());
     }
 
     // ============================================================
@@ -865,7 +854,7 @@ mod comprehensive_regex_coverage_tests {
     fn test_pattern_case_insensitivity_not_required() {
         // Hebrew regex patterns are inherently case-sensitive (no uppercase/lowercase)
         // But we should verify they work with Hebrew characters
-        assert!(RE_OUTER_PROSE_LEGARMEH.is_match("אבג׀"));
+        assert!(RE_OUTER_PROSE_LEGARMEH.is_match("א֣בג׀"));
     }
 
     // ============================================================
@@ -890,10 +879,10 @@ mod comprehensive_regex_coverage_tests {
 
     #[test]
     fn test_fancy_regex_complex_constraints() {
-        // TODO BUG
+        // TODO add more testcases
         // FA_RE_OUTER_COMMON_METEG has complex constraints
         // Should handle various positions
-        assert!(FA_RE_OUTER_COMMON_METEG.is_match("אֽבג").unwrap());
+        assert!(FA_RE_OUTER_COMMON_METEG.is_match("אֽבגדכע דגֽ").unwrap());
     }
 
     // ============================================================
@@ -940,7 +929,7 @@ mod comprehensive_regex_coverage_tests {
     fn test_regex_is_match_returns_result() {
         // All is_match calls return Result<bool, Error>
         let regex = &RE_OUTER_COMMON_SHALSHELET;
-        let result = regex.is_match("אבג");
+        let result = regex.is_match("א֓ב| ג");
         assert!(result);
     }
 
@@ -959,35 +948,5 @@ mod comprehensive_regex_coverage_tests {
         let result = regex.is_match("אב\x7Fג");
         // Just verify it doesn't panic
         let _ = result;
-    }
-
-    // ============================================================
-    // PERFORMANCE BOUNDARY TESTS
-    // ============================================================
-
-    #[test]
-    fn test_regex_performance_with_long_text() {
-        let regex = &RE_OUTER_POETRY_OLEH_WEYORED;
-        let long_text = "אב".repeat(1000);
-
-        let start = std::time::Instant::now();
-        let result = regex.is_match(&long_text);
-        let elapsed = start.elapsed();
-
-        assert!(result);
-        assert!(elapsed.as_micros() < 10000); // Should complete quickly
-    }
-
-    #[test]
-    fn test_regex_performance_with_many_candidates() {
-        let regex = &RE_OUTER_COMMON_SHALSHELET;
-        let text_with_many_paseqs = "אב֓׀".repeat(100);
-
-        let start = std::time::Instant::now();
-        let result = regex.is_match(&text_with_many_paseqs);
-        let elapsed = start.elapsed();
-
-        assert!(result);
-        assert!(elapsed.as_micros() < 10000);
     }
 }

@@ -10,6 +10,15 @@
 //! - Yemenite (the most archaic, from the Yemenite Jewish community)
 //! - Italian (the tradition of the Italian Jewish community)
 
+/// Names for an accent across four Hebrew traditions if known
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) struct TraditionNames {
+    pub(crate) ashkenazi: Option<AccentName>,
+    pub(crate) sephardi: Option<AccentName>,
+    pub(crate) italian: Option<AccentName>,
+    pub(crate) yemenite: Option<AccentName>,
+}
+
 /// A specific accent name in one tradition
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct AccentName {
@@ -18,14 +27,6 @@ pub(crate) struct AccentName {
     pub(crate) english_name: &'static str,
 }
 
-/// Names for an accent across all four Hebrew traditions
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub(crate) struct TraditionNames {
-    pub(crate) ashkenazi: Option<AccentName>,
-    pub(crate) sephardi: Option<AccentName>,
-    pub(crate) italian: Option<AccentName>,
-    pub(crate) yemenite: Option<AccentName>,
-}
 
 impl TraditionNames {
     /// Create uniform names across all four traditions

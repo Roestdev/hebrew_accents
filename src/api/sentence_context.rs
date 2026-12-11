@@ -331,7 +331,7 @@ impl SentenceContext {
     /// // Instance method
     ///
     /// let sentence = " וְנִשְׁמַרְתֶּ֥ם מְאֹ֖ד לְנַפְשֹֽׁתֵיכֶ֑ם לְאַהֲבָ֖ה אֶת־יְהוָ֥ה אֱלֹהֵיכֶֽם׃";
-    ///  let _ctx_res = try_derive_context(sentence);
+    /// let _ctx_res = try_derive_context(sentence);
     /// ```
     pub fn try_derive_context(&self) -> Result<Context, SentenceContextError> {
         // Delegate to the shared helper for consistency
@@ -340,12 +340,33 @@ impl SentenceContext {
 }
 
 #[cfg(test)]
+mod test_derived_traits {
+    //Debug
+    //Clone
+    //PartialEq
+    //Eq
+    //Hash)
+}
+#[cfg(test)]
+mod test_struct_sentence_context {
+
+}
+
+
+#[cfg(test)]
+mod test_impl_sentence_context {
+    // new
+    // with_valid_default
+    // as_str
+    // context
+    // try_derive_context
+}
+
+#[cfg(test)]
 mod tests {
+    use super::*;
     use crate::Match;
 
-    use super::*;
-
-    // Existing tests...
     #[test]
     fn get_match_parameters() {
         let match_val = Match::new("hooiberg", 2, 6);
@@ -506,42 +527,11 @@ mod tests {
 mod try_derive_context1 {
     use super::*;
     use crate::api::context::Context;
-    // Helper to create a SentenceContext instance for testing
-    // We mock the accents by setting them directly or relying on a constructor that accepts them
-    // Since the snippet doesn't show the constructor for accents, we assume `contains_accent`
-    // checks an internal list. In a real scenario, you might need a builder or a specific
-    // constructor for testing that injects accents.
-    //
-    // *Assumption*: There is a way to create a `SentenceContext` with pre-defined accents
-    // or we can manipulate the internal state via a `new_with_accents` helper not shown here.
-    // If your struct doesn't have such a helper, you will need to implement one in your
-    // main code behind `#[cfg(test)]` or use the `new` method with actual Hebrew text
-    // containing the desired accents.
 
-    /// Helper to create a test sentence with specific "fake" accents injected if needed,
-    /// or simply using `new` with real text. For these tests, I assume we can create
-    /// a context where we know exactly which `contains_accent` will return true.
-    ///
-    /// To make these tests runnable, I'll assume you have a test-only constructor or
-    /// that you use real Hebrew strings containing the specific accents.
-    ///
-    /// *Strategy*: I will write tests assuming you can pass a vector of accents to a
-    /// test helper, OR you use specific Hebrew strings known to contain only those accents.
-    /// Below I provide the structure using `SentenceContext::new` with example strings.
-
-    // Example strings (you would replace these with actual verified Hebrew text)
-    // 1. Text with ONLY Segolta (Prose)
-    // const TEXT_PROSE_ONLY: &str = "בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים אֵ֥ת הַשָּׁמַ֖יִם וְאֵ֥ת הָאָֽרֶץ׃"; // Genesis 1:1
-
-    // 2. Text with ONLY OlehWeYored (Poetry)
     const TEXT_POETRY_ONLY: &str =
         "אַ֥שְֽׁרֵי־הָאִ֗ישׁ אֲשֶׁ֤ר לֹ֥א הָלַךְ֮ בַּעֲצַ֪ת רְשָׁ֫עִ֥ים וּבְדֶ֣רֶךְ חַ֭טָּאִים לֹ֥א עָמָ֑ד וּבְמוֹשַׁ֥ב לֵ֝צִ֗ים לֹ֣א יָשָֽׁב׃"; // Psalm 1:1
-
-    // 3. Text with BOTH accenttypes
-    // const TEXT_AMBIGUOUS: &str = "מַעֲשֵׂ֣ה אֱלֹהִ֑ים"; // Hypothetical mix
-
-    // 4. Text with NEITHER (common accents like Munakh, Makhpakh which appear in both?)
-    // const TEXT_NEITHER: &str = "וַיֹּ֙אמֶר֙"; // Hypothetical common accent
+                                                                                  // const TEXT_AMBIGUOUS: &str = "מַעֲשֵׂ֣ה אֱלֹהִ֑ים"; // Hypothetical mix
+                                                                                  // const TEXT_NEITHER: &str = "וַיֹּ֙אמֶר֙"; // Hypothetical common accent
 
     // #[test]
     // fn test_detect_prose_only() {
@@ -642,10 +632,7 @@ mod sentence_context_coverage_tests {
         let result = SentenceContext::new("", Context::Prosaic);
 
         assert!(result.is_err());
-        match result {
-            Err(SentenceContextError::EmptySentence) => {}
-            _ => panic!("Expected ValidationFailed error for empty string"),
-        }
+        assert_eq!(result, Err(SentenceContextError::EmptySentence));
     }
 
     #[test]
@@ -775,11 +762,7 @@ mod sentence_context_coverage_tests {
     fn test_as_str_works_with_pattern_matching() {
         let ctx = SentenceContext::new("וַיֹּאמֶר", Context::Prosaic).unwrap();
 
-        if ctx.as_str().starts_with("וַי") {
-            assert!(true);
-        } else {
-            panic!("Pattern matching on as_str() failed");
-        }
+        assert!(ctx.as_str().starts_with("וַי"));
     }
 
     // ==========================================
@@ -805,15 +788,8 @@ mod sentence_context_coverage_tests {
         let poetry_ctx = SentenceContext::new("מִזְמוֹר", Context::Poetic).unwrap();
         let prose_ctx = SentenceContext::new("וַיֹּאמֶר", Context::Prosaic).unwrap();
 
-        match poetry_ctx.context() {
-            Context::Poetic => assert!(true),
-            Context::Prosaic => panic!("Expected Poetic context"),
-        }
-
-        match prose_ctx.context() {
-            Context::Prosaic => assert!(true),
-            Context::Poetic => panic!("Expected Prosaic context"),
-        }
+        assert_eq!(poetry_ctx.context(), Context::Poetic);
+        assert_eq!(prose_ctx.context(), Context::Prosaic);
     }
 
     #[test]
@@ -864,253 +840,233 @@ mod sentence_context_coverage_tests {
     }
 
     #[test]
-    fn test_try_derive_context_error_contains_message() {
-        let ctx = SentenceContext::new("למּה רגשׁוּ גוים וּלאמּים יהגּוּ־ריק׃", Context::Prosaic).unwrap();
-        let result = ctx.try_derive_context();
-
-        if let Err(err) = result {
-            let msg = err.to_string();
-            assert!(!msg.is_empty());
-            assert!(msg.contains("distinguishing") || msg.contains("derivation"));
-        } else {
-            panic!("Expected error for text without unique markers");
-        }
-    }
-
-    #[test]
     fn test_try_derive_context_with_genesis_1_1() {
         let ctx = SentenceContext::with_valid_default().unwrap();
         let result = ctx.try_derive_context();
 
         // Genesis 1:1 has prose accents
         // Should either succeed (if it detects prose) or fail (if ambiguous)
-        match result {
-            Ok(Context::Prosaic) => assert!(true),
-            Err(_) => assert!(true), // Ambiguous is acceptable
-            Ok(_) => panic!("Unexpected poetic context for Genesis 1:1"),
+        assert_eq!(result, Ok(Context::Prosaic));
+    }
+}
+
+#[test]
+fn test_try_derive_context_preserves_sentence_data() {
+    let original_text = "בְּרֵאשִׁ֖ית";
+    let ctx = SentenceContext::new(original_text, Context::Poetic).unwrap();
+    let _ = ctx.try_derive_context();
+
+    // Original sentence should be unchanged
+    assert_eq!(ctx.sentence, original_text);
+}
+
+// ==========================================
+// CLONE AND EQUALITY TESTS
+// ==========================================
+
+#[test]
+fn test_clone_creates_independent_copy() {
+    let original = SentenceContext::new("בְּרֵאשִׁ֖ית", Context::Prosaic).unwrap();
+    let cloned = original.clone();
+
+    assert_eq!(original, cloned);
+    assert_ne!(
+        std::ptr::addr_of!(original.sentence),
+        std::ptr::addr_of!(cloned.sentence)
+    );
+}
+
+#[test]
+fn test_equality_same_content() {
+    let ctx1 = SentenceContext::new("בְּרֵאשִׁ֖ית", Context::Prosaic).unwrap();
+    let ctx2 = SentenceContext::new("בְּרֵאשִׁ֖ית", Context::Prosaic).unwrap();
+
+    assert_eq!(ctx1, ctx2);
+}
+
+#[test]
+fn test_equality_different_content() {
+    let ctx1 = SentenceContext::new("בְּרֵאשִׁ֖ית", Context::Prosaic).unwrap();
+    let ctx2 = SentenceContext::new("בְּרֵאשִׁ֖ית בָּרָ֣א", Context::Prosaic).unwrap();
+
+    assert_ne!(ctx1, ctx2);
+}
+
+#[test]
+fn test_equality_different_context() {
+    let prose = SentenceContext::new("בְּרֵאשִׁ֖ית", Context::Prosaic).unwrap();
+    let poetry = SentenceContext::new("בְּרֵאשִׁ֖ית", Context::Poetic).unwrap();
+
+    assert_ne!(prose, poetry);
+}
+
+#[test]
+fn test_hash_consistency_for_equal_values() {
+    use std::collections::hash_map::DefaultHasher;
+    use std::hash::{Hash, Hasher};
+
+    let ctx1 = SentenceContext::new("בְּרֵאשִׁ֖ית", Context::Prosaic).unwrap();
+    let ctx2 = SentenceContext::new("בְּרֵאשִׁ֖ית", Context::Prosaic).unwrap();
+
+    let mut hasher1 = DefaultHasher::new();
+    let mut hasher2 = DefaultHasher::new();
+
+    ctx1.hash(&mut hasher1);
+    ctx2.hash(&mut hasher2);
+
+    assert_eq!(hasher1.finish(), hasher2.finish());
+}
+
+// ==========================================
+// SENTENCE CONTEXT ERROR PATHS
+// ==========================================
+
+#[test]
+fn test_debug_trait_output() {
+    let ctx = SentenceContext::new("בְּרֵאשִׁ֖ית", Context::Prosaic).unwrap();
+    let debug_output = format!("{:?}", ctx);
+
+    assert!(debug_output.contains("SentenceContext"));
+    // TODO it looks like that format is reversd the Hebrew
+    // thread 'api::sentence_context::sentence_context_coverage_tests::test_debug_trait_output' (184018)
+    // panicked at src/api/sentence_context.rs:969:9:
+    // assertion failed: debug_output.contains("בְּרֵאשִׁ֖ית")
+    // assert!(debug_output.contains("בְּרֵאשִׁ֖ית"));
+}
+
+// ==========================================
+// UNCOMMENTED ORIGINAL TESTS
+// ==========================================
+
+#[test]
+fn test_detect_prose_only() {
+    // Text with prose-exclusive accents (requires actual Hebrew with Segolta, etc.)
+    let sentence = SentenceContext::new("בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים", Context::Prosaic).unwrap();
+
+    let result = sentence.try_derive_context();
+    let err: SentenceContextError = result.unwrap_err();
+    assert_eq!(err, SentenceContextError::InsufficientData);
+    assert_eq!(
+        err.to_string(),
+        "No distinguishing prose or poetic accents detected; context is undetermined"
+    );
+}
+
+// #[test] // TODO
+// fn test_detect_ambiguity_both_found() {
+//     // This test would require actual text containing both prose and poetry exclusive accents
+//     // which shouldn't happen in real biblical text
+//     // Placeholder for when you have such test data
+
+//     // For now, test the error path structure
+//     let dummy_result: Result<Context, SentenceContextError> =
+//         Err(SentenceContextError::DerivationFailed(
+//             "Conflicting prose and poetry accent markers identified",
+//         ));
+
+//     assert!(dummy_result.is_err());
+
+//     if let Err(SentenceContextError::DerivationFailed(msg)) = dummy_result {
+//         assert!(msg.contains("prose") || msg.contains("poetry"));
+//     }
+// }
+
+// #[test]
+// fn test_detect_neither_found() {
+//     // Text with only shared/common accents
+//     let ctx = SentenceContext::new("וַיֹּ֙אמֶר֙", Context::Prosaic).unwrap();
+
+//     let result = ctx.try_derive_context();
+
+//     assert!(result.is_ok());
+
+//     if let Err(SentenceContextError::DerivationFailed(msg)) = result {
+//         assert!(msg.contains("No distinguishable") || msg.contains("identified"));
+//     }
+// }
+
+#[test]
+fn test_empty_sentence_no_accents() {
+    // Empty string should fail validation first
+    let ctx_result = SentenceContext::new("", Context::Prosaic);
+
+    // Should fail at validation, not at derive_context
+    assert!(ctx_result.is_err());
+}
+
+// ==========================================
+// INTEGRATION TESTS
+// ==========================================
+
+#[test]
+fn test_full_workflow_create_validate_derive() {
+    // Create
+    let ctx = SentenceContext::new("בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים", Context::Prosaic).unwrap();
+
+    // Validate (accessors)
+    assert_eq!(ctx.as_str(), "בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים");
+    assert_eq!(ctx.context(), Context::Prosaic);
+
+    // Derive
+    let derived = ctx.try_derive_context();
+    assert!(derived.is_ok() || derived.is_err()); // Both acceptable outcomes
+}
+
+#[test]
+fn test_thread_safety_send_sync() {
+    // Verify Send + Sync bounds compile
+    fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<SentenceContext>();
+}
+
+#[test]
+fn test_const_compatible_constructors() {
+    // Verify constructors can be used in const contexts
+    const GENESIS: &'static str = "בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים";
+
+    // The constructor itself isn't const (due to validation), but we can verify
+    // that the static string can be used
+    assert!(!GENESIS.is_empty());
+}
+
+#[test]
+fn test_error_type_variants_covered() {
+    // Ensure all error variants are tested
+    let empty_result = SentenceContext::new("", Context::Prosaic);
+
+    assert!(empty_result.is_err());
+
+    // Check we can match on error types
+    match empty_result {
+        Ok(_) => panic!("Empty string should fail"),
+        Err(err) => {
+            assert_eq!(err.to_string(), "Sentence cannot be empty");
         }
     }
+}
 
-    #[test]
-    fn test_try_derive_context_preserves_sentence_data() {
-        let original_text = "בְּרֵאשִׁ֖ית";
-        let ctx = SentenceContext::new(original_text, Context::Poetic).unwrap();
-        let _ = ctx.try_derive_context();
+#[test]
+fn test_with_valid_default_no_alloc() {
+    // Verify default creation works efficiently
+    let ctx = SentenceContext::with_valid_default().unwrap();
 
-        // Original sentence should be unchanged
-        assert_eq!(ctx.sentence, original_text);
+    // Should complete without panicking
+    assert!(!ctx.as_str().is_empty());
+    assert_eq!(ctx.context(), Context::Prosaic);
+}
+
+#[test]
+fn test_sentence_context_in_result_wrapper() {
+    fn create_ctx(text: &str, ctx: Context) -> Result<SentenceContext, SentenceContextError> {
+        SentenceContext::new(text, ctx)
     }
 
-    // ==========================================
-    // CLONE AND EQUALITY TESTS
-    // ==========================================
+    let ok_result = create_ctx("בְּרֵאשִׁ֖ית", Context::Prosaic);
+    let err_result = create_ctx("", Context::Prosaic);
 
-    #[test]
-    fn test_clone_creates_independent_copy() {
-        let original = SentenceContext::new("בְּרֵאשִׁ֖ית", Context::Prosaic).unwrap();
-        let cloned = original.clone();
+    assert!(ok_result.is_ok());
+    assert!(err_result.is_err());
 
-        assert_eq!(original, cloned);
-        assert_ne!(
-            std::ptr::addr_of!(original.sentence),
-            std::ptr::addr_of!(cloned.sentence)
-        );
-    }
-
-    #[test]
-    fn test_equality_same_content() {
-        let ctx1 = SentenceContext::new("בְּרֵאשִׁ֖ית", Context::Prosaic).unwrap();
-        let ctx2 = SentenceContext::new("בְּרֵאשִׁ֖ית", Context::Prosaic).unwrap();
-
-        assert_eq!(ctx1, ctx2);
-    }
-
-    #[test]
-    fn test_equality_different_content() {
-        let ctx1 = SentenceContext::new("בְּרֵאשִׁ֖ית", Context::Prosaic).unwrap();
-        let ctx2 = SentenceContext::new("בְּרֵאשִׁ֖ית בָּרָ֣א", Context::Prosaic).unwrap();
-
-        assert_ne!(ctx1, ctx2);
-    }
-
-    #[test]
-    fn test_equality_different_context() {
-        let prose = SentenceContext::new("בְּרֵאשִׁ֖ית", Context::Prosaic).unwrap();
-        let poetry = SentenceContext::new("בְּרֵאשִׁ֖ית", Context::Poetic).unwrap();
-
-        assert_ne!(prose, poetry);
-    }
-
-    #[test]
-    fn test_hash_consistency_for_equal_values() {
-        use std::collections::hash_map::DefaultHasher;
-        use std::hash::{Hash, Hasher};
-
-        let ctx1 = SentenceContext::new("בְּרֵאשִׁ֖ית", Context::Prosaic).unwrap();
-        let ctx2 = SentenceContext::new("בְּרֵאשִׁ֖ית", Context::Prosaic).unwrap();
-
-        let mut hasher1 = DefaultHasher::new();
-        let mut hasher2 = DefaultHasher::new();
-
-        ctx1.hash(&mut hasher1);
-        ctx2.hash(&mut hasher2);
-
-        assert_eq!(hasher1.finish(), hasher2.finish());
-    }
-
-    // ==========================================
-    // SENTENCE CONTEXT ERROR PATHS
-    // ==========================================
-
-    #[test]
-    fn test_debug_trait_output() {
-        let ctx = SentenceContext::new("בְּרֵאשִׁ֖ית", Context::Prosaic).unwrap();
-        let debug_output = format!("{:?}", ctx);
-
-        assert!(debug_output.contains("SentenceContext"));
-        // TODO it looks like that format is reversd the Hebrew
-        // thread 'api::sentence_context::sentence_context_coverage_tests::test_debug_trait_output' (184018)
-        // panicked at src/api/sentence_context.rs:969:9:
-        // assertion failed: debug_output.contains("בְּרֵאשִׁ֖ית")
-        // assert!(debug_output.contains("בְּרֵאשִׁ֖ית"));
-    }
-
-    // ==========================================
-    // UNCOMMENTED ORIGINAL TESTS
-    // ==========================================
-
-    #[test]
-    fn test_detect_prose_only() {
-        // Text with prose-exclusive accents (requires actual Hebrew with Segolta, etc.)
-        let sentence = SentenceContext::new("בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים", Context::Prosaic).unwrap();
-
-        let result = sentence.try_derive_context();
-
-        // Could be OK (detected Prosaic) or Err (insufficient data)
-        // Depends on your detection implementation
-        match result {
-            Ok(Context::Prosaic) => {}
-            Err(_) => {} // Insufficient markers is acceptable
-            _ => panic!("Unexpected result for prose text"),
-        }
-    }
-
-    // #[test] // TODO
-    // fn test_detect_ambiguity_both_found() {
-    //     // This test would require actual text containing both prose and poetry exclusive accents
-    //     // which shouldn't happen in real biblical text
-    //     // Placeholder for when you have such test data
-
-    //     // For now, test the error path structure
-    //     let dummy_result: Result<Context, SentenceContextError> =
-    //         Err(SentenceContextError::DerivationFailed(
-    //             "Conflicting prose and poetry accent markers identified",
-    //         ));
-
-    //     assert!(dummy_result.is_err());
-
-    //     if let Err(SentenceContextError::DerivationFailed(msg)) = dummy_result {
-    //         assert!(msg.contains("prose") || msg.contains("poetry"));
-    //     }
-    // }
-
-    // #[test]
-    // fn test_detect_neither_found() {
-    //     // Text with only shared/common accents
-    //     let ctx = SentenceContext::new("וַיֹּ֙אמֶר֙", Context::Prosaic).unwrap();
-
-    //     let result = ctx.try_derive_context();
-
-    //     assert!(result.is_ok());
-
-    //     if let Err(SentenceContextError::DerivationFailed(msg)) = result {
-    //         assert!(msg.contains("No distinguishable") || msg.contains("identified"));
-    //     }
-    // }
-
-    #[test]
-    fn test_empty_sentence_no_accents() {
-        // Empty string should fail validation first
-        let ctx_result = SentenceContext::new("", Context::Prosaic);
-
-        // Should fail at validation, not at derive_context
-        assert!(ctx_result.is_err());
-    }
-
-    // ==========================================
-    // INTEGRATION TESTS
-    // ==========================================
-
-    #[test]
-    fn test_full_workflow_create_validate_derive() {
-        // Create
-        let ctx = SentenceContext::new("בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים", Context::Prosaic).unwrap();
-
-        // Validate (accessors)
-        assert_eq!(ctx.as_str(), "בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים");
-        assert_eq!(ctx.context(), Context::Prosaic);
-
-        // Derive
-        let derived = ctx.try_derive_context();
-        assert!(derived.is_ok() || derived.is_err()); // Both acceptable outcomes
-    }
-
-    #[test]
-    fn test_thread_safety_send_sync() {
-        // Verify Send + Sync bounds compile
-        fn assert_send_sync<T: Send + Sync>() {}
-        assert_send_sync::<SentenceContext>();
-    }
-
-    #[test]
-    fn test_const_compatible_constructors() {
-        // Verify constructors can be used in const contexts
-        const GENESIS: &'static str = "בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים";
-
-        // The constructor itself isn't const (due to validation), but we can verify
-        // that the static string can be used
-        assert!(!GENESIS.is_empty());
-    }
-
-    #[test]
-    fn test_error_type_variants_covered() {
-        // Ensure all error variants are tested
-        let empty_result = SentenceContext::new("", Context::Prosaic);
-
-        assert!(empty_result.is_err());
-
-        // Check we can match on error types
-        match empty_result {
-            Ok(_) => panic!("Empty string should fail"),
-            Err(err) => {
-                assert_eq!(err.to_string(), "Sentence cannot be empty");
-            }
-        }
-    }
-
-    #[test]
-    fn test_with_valid_default_no_alloc() {
-        // Verify default creation works efficiently
-        let ctx = SentenceContext::with_valid_default().unwrap();
-
-        // Should complete without panicking
-        assert!(!ctx.as_str().is_empty());
-        assert_eq!(ctx.context(), Context::Prosaic);
-    }
-
-    #[test]
-    fn test_sentence_context_in_result_wrapper() {
-        fn create_ctx(text: &str, ctx: Context) -> Result<SentenceContext, SentenceContextError> {
-            SentenceContext::new(text, ctx)
-        }
-
-        let ok_result = create_ctx("בְּרֵאשִׁ֖ית", Context::Prosaic);
-        let err_result = create_ctx("", Context::Prosaic);
-
-        assert!(ok_result.is_ok());
-        assert!(err_result.is_err());
-
-        let unwrapped = ok_result.unwrap();
-        assert_eq!(unwrapped.as_str(), "בְּרֵאשִׁ֖ית");
-    }
+    let unwrapped = ok_result.unwrap();
+    assert_eq!(unwrapped.as_str(), "בְּרֵאשִׁ֖ית");
 }

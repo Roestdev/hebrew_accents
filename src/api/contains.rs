@@ -197,7 +197,7 @@ impl SentenceContext {
             HebrewAccent::Poetry(PoetryAccent::TsinnoritMahpakh) if self.ctx == Context::Poetic => {
                 RE_OUTER_POETRY_TSINNORIT_MAHPAKH.is_match(&self.sentence)
             }
-            HebrewAccent::Poetry(PoetryAccent::AtnachHaphukh) if self.ctx == Context::Prosaic => {
+            HebrewAccent::Poetry(PoetryAccent::AtnachHaphukh) if self.ctx == Context::Poetic => {
                 self.sentence.contains(ATNACH_HAPHUKH)
             }
 
@@ -1545,8 +1545,31 @@ mod poetry_accents {
         let binding = sc.unwrap();
         assert!(!binding.contains_accent(PoetryAccent::TsinnoritMahpakh.into()));
     }
+
     #[test]
-    fn test_contains_poetry_atnach_haphukh() {}
+    fn test_contains_poetry_atnach_haphuk() {
+        // prose contains Atnach Haphukh (Ps 5:10)
+        let sc = SentenceContext::new(
+            "אֵ֪ין בְּפִ֡יהוּ נְכוֹנָה֮ קִרְבָּ֢ם הַ֫וּ֥וֹת קֶֽבֶר־פָּת֥וּחַ גְּרוֹנָ֑ם לְ֝שׁוֹנָ֗ם יַחֲלִֽיקוּן׃",
+            Context::Poetic,
+        );
+        let binding = sc.unwrap();
+        assert!(binding.contains_accent(PoetryAccent::AtnachHaphukh.into()));
+        // prose contains Atnach Haphukh (Ps 5:10), but Prose Context
+        let sc = SentenceContext::new(
+            "אֵ֪ין בְּפִ֡יהוּ נְכוֹנָה֮ קִרְבָּ֢ם הַ֫וּ֥וֹת קֶֽבֶר־פָּת֥וּחַ גְּרוֹנָ֑ם לְ֝שׁוֹנָ֗ם יַחֲלִֽיקוּן׃",
+            Context::Prosaic,
+        );
+        let binding = sc.unwrap();
+        assert!(!binding.contains_accent(PoetryAccent::AtnachHaphukh.into()));
+        // prose contains NO Atnach Haphukh (WLC Ps 5:2)
+        let sc = SentenceContext::new(
+            "הַקְשִׁ֤יבָה לְק֬וֹל שַׁוְעִ֗י מַלְכִּ֥י וֵאלֹהָ֑י כִּֽי־אֵ֝לֶ֗יךָ אֶתְפַּלָּֽל׃",
+            Context::Poetic,
+        );
+        let binding = sc.unwrap();
+        assert!(!binding.contains_accent(PoetryAccent::AtnachHaphukh.into()));
+    }
 
     #[test]
     fn test_contains_poetry_meteg() {

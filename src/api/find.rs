@@ -666,10 +666,12 @@ impl<'a> SentenceContext {
                     absolute_inner_end,
                 ))
             }
-            HebrewAccent::Poetry(PoetryAccent::AtnachHaphukh) => self
-                .sentence
-                .find(ATNACH_HAPHUKH)
-                .map(|index| Match::new(&self.sentence, index, index + ATNACH_HAPHUKH.len())),
+
+            HebrewAccent::Poetry(PoetryAccent::AtnachHaphukh) if self.ctx == Context::Poetic => {
+                self.sentence
+                    .find(ATNACH_HAPHUKH)
+                    .map(|index| Match::new(&self.sentence, index, index + ATNACH_HAPHUKH.len()))
+            }
             /* **********************************************************
              *                          PSEUDO
              * *********************************************************/
@@ -2516,6 +2518,33 @@ mod unit_tests {
         assert_eq!(
             sc.unwrap()
                 .find_accent(PoetryAccent::TsinnoritMahpakh.into()),
+            None
+        );
+    }
+
+    #[test]
+    fn test_find_poetry_atnach_haphuk() {
+        // prose contains Atnach Haphukh (Ps 5:10)
+        let sentence = "אֵ֪ין בְּפִ֡יהוּ נְכוֹנָה֮ קִרְבָּ֢ם הַ֫וּ֥וֹת קֶֽבֶר־פָּת֥וּחַ גְּרוֹנָ֑ם לְ֝שׁוֹנָ֗ם יַחֲלִֽיקוּן׃";
+        let sc = SentenceContext::new(sentence, Context::Poetic);
+        let expected = Match::new(sentence, 65, 67);
+        assert_eq!(
+            sc.unwrap().find_accent(PoetryAccent::AtnachHaphukh.into()),
+            Some(expected)
+        );
+        // prose contains Atnach Haphukh (Ps 5:10), but Prose Context
+        let sc = SentenceContext::new(sentence, Context::Prosaic);
+        assert_eq!(
+            sc.unwrap().find_accent(PoetryAccent::AtnachHaphukh.into()),
+            None
+        );
+        // prose contains NO Atnach Haphukh (WLC Ps 5:2)
+
+        let sentence = "הַקְשִׁ֤יבָה לְק֬וֹל שַׁוְעִ֗י מַלְכִּ֥י וֵאלֹהָ֑י כִּֽי־אֵ֝לֶ֗יךָ אֶתְפַּלָּֽל׃";
+        let sc = SentenceContext::new(sentence, Context::Poetic);
+
+        assert_eq!(
+            sc.unwrap().find_accent(PoetryAccent::AtnachHaphukh.into()),
             None
         );
     }

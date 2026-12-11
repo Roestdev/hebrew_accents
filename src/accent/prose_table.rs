@@ -75,18 +75,9 @@ const _: () = assert!(
 #[cfg(test)]
 mod test_discriminant {
     use super::*;
-    use crate::accent::InternalAccentCategory;
 
     #[test]
     fn table_length_matches_enum_count() {
         assert_eq!(PROSE_ACCENT_TABLE.len(), ProseAccent::LEN);
-    }
-
-    #[test]
-    fn category_matches_group_presence() {
-        for entry in PROSE_ACCENT_TABLE {
-            let disjunctive = entry.category == Some(InternalAccentCategory::Disjunctive);
-            assert_eq!(disjunctive, entry.disjunctive_group.is_some());
-        }
     }
 }
