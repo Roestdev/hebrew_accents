@@ -1,5 +1,4 @@
-/// Indicates the compound type of a [`HebrewAccent`](crate::HebrewAccent)
-/// Absence of a compound is expressed via `Option<CompoundType>`.
+/// Compound type — (absence is expressed via `Option<T>`)
 ///
 /// When an accent consists of two cantillation marks it is called a
 /// *compound accent*. Three types are distinguished:

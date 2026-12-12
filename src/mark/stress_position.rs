@@ -3,7 +3,7 @@
 /// Describes which syllable bears the stress relative to the marked syllable.
 /// This is INDEPENDENT from visual [`MarkPlacement`].
 ///
-/// See: https://en.wikipedia.org/wiki/Tiberian_cantillation
+/// See: <https://en.wikipedia.org/wiki/Tiberian_cantillation>
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub(crate) enum StressPosition {
     /// Mark sits directly on the stressed syllable

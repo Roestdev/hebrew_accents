@@ -5,7 +5,7 @@ use crate::{
     HebrewAccent, SentenceContextError,
 };
 
-/// This is a convenience function for trying to detect the context without creating a [`crate::SentenceContext`] instance first.
+/// This is a convenience function for trying to detect the context without creating a [SentenceContext][crate::SentenceContext`] instance first.
 ///
 /// See `try_derive_context` on `SentenceContext` for **detailed** documentation.
 ///

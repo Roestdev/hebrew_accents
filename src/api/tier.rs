@@ -1,6 +1,6 @@
 use std::fmt;
 
-/// **Disjunctive accent** hierarchy group level following Futato's classification system.
+/// Disjunctive accent hierarchy group level following Futato's classification system.
 ///
 /// Ranges from Tier1 (strongest pause/break) to higher numbers (weaker pauses).
 /// Conjunctive accents and pseudo-accent markers return `None` as they lack

@@ -1,6 +1,6 @@
 //! # Hebrew Accents
 //!
-//! A Rust library for working with the *Masoretic Hebrew cantillation CantillationSymbol*
+//! A Rust library for working with the **Masoretic Hebrew cantillation symbols**
 //!
 //! ## Design
 //!
@@ -15,45 +15,43 @@
 //!
 //! 2. **Accent metadata**
 //!
-//!    Access detailed information about each individual
-//!    cantillation mark (name, Unicode code point(s), function, etc.)
+//!    Access detailed information about each individual accent
+//!    (e.g. name, academic name, stress position, etc.)
 //!
 //! By separating the static accent data from the dynamic text‑processing
 //! capabilities, the library remains flexible and easy to extend
 //!
 //! ### Crate layout
 //!
-//! The crate is organized into four major modules, plus some supporting
-//! files such as `error.rs` and `lib.rs`:
+//! The crate is organized into four major modules:
 //!
-//!  1. **api** — the public API surface: the `Accent` trait, the accent
-//!     enums (`ProseAccent`, `PoetryAccent`, `PseudoAccent`, `HebrewAccent`),
-//!     and the metadata models they expose.
+//!  1. **api** — the public API surface: the `Accent` trait through which
+//!     all static accent data is accessed, the Hebrew accent definitions,
+//!     and text-analysis functionality.
 //!
-//!  2. **accent** — implementation behind the API: static accent data
-//!     (lookup tables, symbols, display helpers).
+//!  2. **accent** — implementation details of the static accent data
+//!     (lookup tables, symbols, helpers).
 //!
-//!  3. **mark** — the cantillation mark itself: Unicode code points,
-//!     placement, and stress-position data.
+//!  3. **mark** — implementation details of a cantillation mark
+//!     (symbol, placement, stress position)
 //!
-//!  4. **sentence** — text inspection: parsing sentences, validating
-//!     accentuation, and detecting prose vs. poetry context.
+//!  4. **sentence** — implementation details for text inspection
 //!
 //! ### Main accent types
 //!
-//! The whole crate is built around one central type: **`HebrewAccent`**.
+//! The whole crate is built around one central type: [`HebrewAccent`].
 //! It is a thin wrapper that unifies the three accent families behind a
-//! single type, so that any API accepting an accent can work with all of
-//! them interchangeably:
+//! single type, so that any API accepting an accent can work with all
+//! of them interchangeably:
 //!
-//! - *`ProseAccent`* — the accents of the prosaic system, used in most
+//! - [`ProseAccent`] — the accents of the prosaic system, used in most
 //!   biblical books (e.g. Genesis, Kings)
-//! - *`PoetryAccent`* — the accents of the poetic system, used in the
+//! - [`PoetryAccent`] — the accents of the poetic system, used in the
 //!   poetic books (Psalms, Proverbs, Job)
-//! - *`PseudoAccent`* — accent-related marks that are not cantillation
+//! - [`PseudoAccent`] — accent-related marks that are not cantillation
 //!   accents proper (e.g. Maqqaph, Paseq)
 //!
-//! ```none
+//! ```text
 //! Illustrative definition of `HebrewAccent`:
 //!
 //! pub enum HebrewAccent {
@@ -65,11 +63,12 @@
 //!
 //! The wrapper exists because the prosaic and poetic systems are distinct
 //! sets with their own enums — several accents share a name across systems
-//! (e.g. Atnach) but are treated as separate types here. See
-//! [`Accent`]for the metadata available on every variant.
+//! (e.g. Atnach) but are treated as separate types here. Both the `From`
+//! and `Into` traits are implemented for the `HebrewAccent`.
+//! See [`Accent`] for the metadata available on every variant.
 //!
-//! ```none
-//! Definition of ProseAccent (partly)
+//! ```text
+//! Illustrative definition of `ProseAccent` (partly):
 //!
 //! pub enum ProseAccent {
 //!     Silluq,
@@ -77,67 +76,75 @@
 //!     Segolta,
 //!     Shalshelet,
 //!     ...
-//!     ...
 //! }
 //! ```
-//! **Both** the *`From`* and *`Into`* traits are implemented for the `HebrewAccent`
 //!
 //! ### Text inspection
 //!
-//! It is not possible to determine the context based on the sentence alone,
-//! due to the complexity of the Hebrew accent systems!
+//! Because the prosaic and poetic systems overlap — most accents are
+//! shared, and only some are exclusive to one system — the context of a
+//! sentence cannot always be determined from the text alone. For this
+//! reason the caller supplies the context explicitly, bundled together
+//! with the sentence in the [`SentenceContext`] type:
 //!
-//! Meaning that we need the context of the sentence in advance.
-//!
-//! For this reason there is a new accenttype called `SentenceContext`, which is a struct  that contains both the sentence and the corresponding context.
-//!
-//! ```none
-//! Definition of `SentenceContext`:
+//! ```text
+//! Conceptual definition of `SentenceContext`:
 //!
 //! pub struct SentenceContext {
-//!    pub sentence: String,
-//!    pub ctx: Context,
+//!    sentence: String,
+//!    ctx: Context,
 //! }
-//!
-//! Definition of `Context`:
 //!
 //! pub enum Context {
 //!     Poetic,
-//!     Prose,
+//!     Prosaic,
 //! }
 //! ```
-//! The following functions are available for `SentenceContext`:
 //!
-//! - new() -> `SentenceContext`
-//! - contains_accent(HebrewAccent) -> bool
-//! - find_accent(HebrewAccent) -> `Option<Match>`
+//! When a sentence does contain *exclusive* accents, the context can be
+//! derived heuristically — see [`try_derive_context`] and the example
+//! below.
 //!
+//! The following API is available on [`SentenceContext`]:
+//!
+//! - [`new`][SentenceContext::new] — construct and validate a sentence
+//!   with its context
+//! - [`with_valid_default`][SentenceContext::with_valid_default] —
+//!   construct a known-good default sentence
+//! - [`context`][SentenceContext::context] — read back the context
+//! - [`as_str`][SentenceContext::as_str] — read back the sentence text
+//! - [`contains_accent`][SentenceContext::contains_accent] — test for
+//!   the presence of an accent
+//! - [`find_accent`][SentenceContext::find_accent] — locate an accent,
+//!   returning a [`Match`]
+//! - [`try_derive_context`][SentenceContext::try_derive_context] —
+//!   heuristically derive the context from exclusive accents
 //!
 //! ### Accent metadata
 //!
-//! Accent metadata is exposed via the `Accent` trait. Currently,
+//! Accent metadata is exposed via the [`Accent`] trait. Currently,
 //! the trait provides access to the following pieces of metadata:
 //!
-//!  - hebrew_name          (the Hebrew name)
-//!  - meaning              (the meaning of the Hebrew name)
-//!  - english_name         (the English name, a transliteration of the Hebrew)
-//!  - Number of UTF-8 code_points    (1 or 2)
-//!  - rank    (lowest number has relative more weight)
-//!  - count                (the number of all accents in a specific category)
+//! - `english_name` — the English name, a transliteration of the Hebrew
+//! - `hebrew_concept` — the meaning of the Hebrew name
+//! - `hebrew_name` — the Hebrew name
+//! - `code_points` — the number of UTF-8 code points (1 or 2)
+//! - `rank` — lowest number has relatively more weight
+//! - `count` — the number of all accents in a specific category
 //!
-//!  Optional attributes:
+//! Optional attributes:
 //!
-//!  - accent type          (Primary, Secondary)
-//!  - category             (Disjunctive, Conjunctive)
-//!  - stress_position      (Impositive, Postpositive, Prepositive)
+//! - accent type — Primary, Secondary
+//! - category — Disjunctive, Conjunctive
+//! - stress_position — Impositive, Postpositive, Prepositive
 //!
-//!  For debugging purposes:
+//! For debugging purposes:
 //!
-//!  - details    
+//! - `details`
 //!
 //! ## Examples
 //!
-//! ### Text inspection
+//! ### Constructing a `SentenceContext`
 //!
 //! A [`SentenceContext`] couples a sentence with its liturgical context.
 //! Construction validates the text, so it returns a [`SentenceContextError`]
@@ -164,9 +171,6 @@
 //! assert_eq!(default.context(), Context::Prosaic);
 //! ```
 //!
-//! [`SentenceContext`]: crate::SentenceContext
-//! [`SentenceContextError`]: crate::SentenceContextError
-//!
 //! ### Detecting the context
 //!
 //! Most of the Tanakh is prose, but Psalms, Proverbs and Job use a
@@ -184,7 +188,9 @@
 //!     Err(e) => panic!("Detection failed: {e}"),
 //! }
 //!
-//! // The same detection is available as an instance method:
+//! // The same detection is available as an instance method.
+//! // Note: the passed-in context is irrelevant here — detection
+//! // looks only at the accents of the sentence itself.
 //! use hebrew_accents::SentenceContext;
 //!
 //! let sentence = SentenceContext::new(psalm, Context::Prosaic).unwrap();
@@ -235,8 +241,6 @@
 //! assert!(ProseAccent::Silluq.rank() < atnach.rank()); // Silluq is stronger
 //! ```
 //!
-//! [`Accent`]: crate::Accent
-//!
 //! ### Rendering a cantillation example
 //!
 //! [`cantillation_example`] shows where a mark sits on a dummy word,
@@ -250,23 +254,18 @@
 //! assert!(!example.is_empty());
 //! ```
 //!
-//! ### Text inspection
-//!
-//! ### Accent metadata
-//!
-//! *Note: For more information see [DESIGN](DESIGN.md)*
+//! *Note: For more information see the [`docs`] module.*
 
-#![deny(missing_docs, unused_imports)]
-// import doc tests from README.md
+#![deny(missing_docs)]
+// Pull doc tests in from README.md
 #![cfg_attr(doctest, doc = include_str!("../README.md"))]
-/// #![doc = include_str!("../README.md")]
 mod accent;
 /// Public API for accent types, including the `Accent` trait, accent enums, and metadata models
 mod api;
-mod error;
+pub mod error;
 mod mark;
 mod sentence;
-mod version;
+pub mod version;
 
 // Re-exports
 pub use crate::api::Accent;
@@ -286,12 +285,14 @@ pub use crate::api::PseudoAccent;
 pub use crate::api::SentenceContext;
 pub use crate::api::Tier;
 
-// public functions
+// Internal shared helpers
 pub(crate) use crate::accent::display_cantillation_symbol;
-pub use crate::api::cantillation_example;
-pub use crate::api::try_derive_context; // TODO remove
 
-// errorhandling
+// Public functions
+pub use crate::api::cantillation_example;
+pub use crate::api::try_derive_context;
+
+// error handling
 pub use crate::error::{SentenceContextError, TierError};
 
 // Re-export unicode info for convenient access

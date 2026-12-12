@@ -19,7 +19,7 @@
 
 use std::ops::Range;
 
-/// Represents a single match of a [`crate::HebrewAccent`] within a [`crate::SentenceContext`].
+/// Represents a single match of a [HebrewAccent][`crate::HebrewAccent`] within a [SentenceContext][`crate::SentenceContext`].
 ///
 /// A `Match` contains the start and end byte offsets of the match, along with
 /// the actual substring corresponding to that range. It guarantees `start <= end`;

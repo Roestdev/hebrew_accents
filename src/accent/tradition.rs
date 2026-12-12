@@ -27,7 +27,6 @@ pub(crate) struct AccentName {
     pub(crate) english_name: &'static str,
 }
 
-
 impl TraditionNames {
     /// Create uniform names across all four traditions
     pub(crate) const fn uniform(

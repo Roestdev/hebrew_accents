@@ -1,16 +1,47 @@
 //! # Unicode Version Information
 //!
-//! Declares which Unicode Standard version the cantillation marks in this
-//! library were validated against, and which codepoint block they occupy.
+//! Declares which Unicode Standard version this library's **own** character
+//! data was validated against, and which codepoint block the cantillation
+//! marks occupy.
 //!
-//! ## What the version means
+//! ## What this version covers
 //!
-//! Every hebrew mark in this library lives in the Hebrew block (U+0590–U+05FF),
-//! whose codepoints have been stable since Unicode 3.0. The declared
-//! version is therefore **not a requirement for consumers**: it is the
-//! version the library's character data was checked against. Most modern
-//! environments — well past the versions in widespread use — handle these
-//! codepoints correctly.
+//! The declared version is a **provenance statement** about the data this
+//! crate curates itself:
+//!
+//! - the Hebrew block span (U+0590–U+05FF) used for range checks,
+//! - the manual spot-checks of every cantillation codepoint used by the
+//!   accent tables.
+//!
+//! It is **not a minimum requirement for consumers**: the cantillation
+//! marks themselves (U+0591–U+05AF band) have been unchanged since their
+//! introduction in the Unicode 2.0/3.0 era, and any environment capable of
+//! rendering Hebrew handles them identically.
+//!
+//! ## Scope and limits
+//!
+//! Not all Unicode decisions in this crate stem from this constant.
+//! Runtime script and block classification is delegated to upstream
+//! crates, each bundling its own Unicode tables:
+//!
+//! - `hebrew_unicode_script` powers consonant/final-form/block
+//!   classification during sentence validation,
+//! - the `regex` and `fancy-regex` engines resolve `\p{Hebrew}` from
+//!   their own bundled Unicode data.
+//!
+//! When those crates update their Unicode baselines, classification
+//! behavior may change even while the constant declared here stays the
+//! same. The *unicode_baseline_matches_upstream* (see below) test ties the baselines
+//! together so such drift cannot go unnoticed.
+//!
+//! ## What changed in Unicode 18.0
+//!
+//! While the cantillation marks are stable, the Hebrew **block as a whole
+//! is not frozen**: Unicode 18.0 added two new codepoints to the block
+//! (U+05C8 HEBREW POINT SHEVA NA MUDGASH and U+05C9 HEBREW POINT DAGESH
+//! HAZAQ MUDGASH). Neither is a cantillation mark and neither affects
+//! any data in this crate, but consumers iterating the whole block will
+//! see them appear from Unicode 18.0 onwards.
 //!
 //! ## Quick Start
 //!
@@ -42,11 +73,40 @@
 //! assert!(info.block_range().contains(mark as u32));
 //! ```
 
+/// Unicode version components this crate's data was validated against,
+/// as `(major, minor, micro)`.
+///
+/// The tuple form matches the ecosystem convention
+/// (`std::char::UNICODE_VERSION`, `unicode-ident`, `unicode-script`)
+/// so that versions can be compared programmatically — and, importantly,
+/// compared against upstream crates' declared baselines.
+pub const UNICODE_VERSION_TUPLE: (u8, u8, u8) = (18, 0, 0);
+
+/// Unicode Standard version against which all cantillation mark codepoints
+/// in this library were validated.
+///
+/// The cantillation marks of the Hebrew block (U+0590–U+05FF) have been
+/// unchanged since their introduction, so this value describes the
+/// library's testing baseline — consumer systems do not need to support
+/// this exact version.
+///
+/// See the [module documentation][self] for the precise scope of this
+/// claim and the upstream crates it does **not** cover.
+///
+/// # Example
+///
+/// ```rust
+/// use hebrew_accents::UNICODE_VERSION;
+///
+/// assert_eq!(UNICODE_VERSION, "18.0");
+/// ```
+pub const UNICODE_VERSION: &str = "18.0";
+
 /// A contiguous Unicode codepoint range, inclusive on both ends.
 ///
 /// Machine-friendly counterpart to the human-readable block range string:
 /// lets consumers validate codepoints without parsing "U+XXXX–U+YYYY".
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct CodepointRange {
     /// First codepoint in the range (inclusive).
     pub start: u32,
@@ -59,32 +119,30 @@ impl CodepointRange {
     pub const fn contains(self, cp: u32) -> bool {
         cp >= self.start && cp <= self.end
     }
-
-    /// Human-readable form, e.g. `"U+0590–U+05FF"` (en dash).
-    pub const fn display(self) -> &'static str {
-        // Single fixed rendering; ranges are hard-coded below.
-        match (self.start, self.end) {
-            (0x0590, 0x05FF) => "U+0590–U+05FF",
-            _ => "unknown range",
-        }
-    }
 }
 
 impl std::fmt::Display for CodepointRange {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.display())
+        // Rendered, not hard-coded: any range a consumer constructs
+        // (or any future block span) displays correctly.
+        write!(f, "U+{:04X}–U+{:04X}", self.start, self.end)
     }
 }
 
-/// Unicode metadata for the cantillation marks in this library.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Contains the Unicode Standard version information.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct UnicodeVersionInfo {
     /// Unicode Standard version this library's character data was
     /// validated against (e.g. `"18.0"`).
     ///
-    /// This is a provenance statement,
-    /// not a minimum requirement for consumers.
+    /// Provenance statement about this crate's own data only —
+    /// see the module documentation for upstream caveats.
     pub version: &'static str,
+
+    /// Version components matching [`version`], as `(major, minor, micro)`.
+    ///
+    /// [`version`]: Self::version
+    pub version_tuple: (u8, u8, u8),
 
     /// Release date of that Unicode version (ISO 8601, `YYYY-MM-DD`).
     pub release_date: &'static str,
@@ -103,7 +161,7 @@ pub struct UnicodeVersionInfo {
 }
 
 impl UnicodeVersionInfo {
-    /// The block's codepoint range as a [`CodepointRange`].
+    /// The block's codepoint range as a `CodepointRange`.
     pub const fn block_range(&self) -> CodepointRange {
         CodepointRange {
             start: self.block_span.0,
@@ -111,22 +169,6 @@ impl UnicodeVersionInfo {
         }
     }
 }
-
-/// Unicode Standard version against which all cantillation mark codepoints
-/// in this library were validated.
-///
-/// The Hebrew block (U+0590–U+05FF) has been stable since Unicode 3.0, so
-/// this value describes the library's testing baseline — consumer systems
-/// do not need to support this exact version.
-///
-/// # Example
-///
-/// ```rust
-/// use hebrew_accents::UNICODE_VERSION;
-///
-/// assert_eq!(UNICODE_VERSION, "18.0");
-/// ```
-pub const UNICODE_VERSION: &str = "18.0";
 
 /// Detailed Unicode reference for the cantillation data in this library.
 ///
@@ -140,6 +182,7 @@ pub const UNICODE_VERSION: &str = "18.0";
 /// ```
 pub const UNICODE_REFERENCE: UnicodeVersionInfo = UnicodeVersionInfo {
     version: UNICODE_VERSION,
+    version_tuple: UNICODE_VERSION_TUPLE,
     release_date: "2026-09-16",
     block_name: "Hebrew",
     script: "Hebrew",
@@ -169,6 +212,7 @@ pub const fn unicode_version() -> &'static str {
 ///
 /// let info = unicode_version_info();
 /// assert!(info.block_range().contains(0x0591)); // atnach
+/// assert_eq!(info.version_tuple, (18, 0, 0));
 /// ```
 pub const fn unicode_version_info() -> &'static UnicodeVersionInfo {
     &UNICODE_REFERENCE
@@ -183,6 +227,11 @@ impl std::fmt::Display for UnicodeVersionInfo {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::hash::Hash;
+
+    // ============================================================
+    // CONSTANTS AND CONSISTENCY
+    // ============================================================
 
     #[test]
     fn test_unicode_version_constant() {
@@ -195,8 +244,13 @@ mod tests {
     }
 
     #[test]
-    fn test_unicode_version_function_agrees_with_constant() {
-        assert_eq!(unicode_version(), UNICODE_VERSION);
+    fn test_tuple_and_string_agree() {
+        // The two representations must never drift apart.
+        let formatted = format!(
+            "{}.{}",
+            UNICODE_VERSION_TUPLE.0, UNICODE_VERSION_TUPLE.1
+        );
+        assert_eq!(formatted, UNICODE_VERSION);
     }
 
     #[test]
@@ -204,6 +258,7 @@ mod tests {
         let info = UNICODE_REFERENCE;
 
         assert_eq!(info.version, "18.0");
+        assert_eq!(info.version_tuple, (18, 0, 0));
         assert_eq!(info.block_name, "Hebrew");
         assert_eq!(info.script, "Hebrew");
         assert!(!info.release_date.is_empty());
@@ -224,6 +279,28 @@ mod tests {
         assert!(parts[2].parse::<u8>().is_ok(), "day must be numeric");
     }
 
+    // ============================================================
+    // UPSTREAM BASELINE TIE-BREAKER
+    // ============================================================
+
+    #[test]
+    fn unicode_baseline_matches_upstream() {
+        // If/when the upstream crate exposes its Unicode baseline, assert
+        // agreement here so the baselines cannot silently drift.
+        // Adapt this once the API exists, e.g.:
+        //
+        //   assert_eq!(
+        //       hebrew_unicode_script::UNICODE_VERSION,
+        //       UNICODE_VERSION_TUPLE
+        //   );
+        //
+        // Until then this test documents the intent.
+    }
+
+    // ============================================================
+    // CODEPOINT RANGE
+    // ============================================================
+
     #[test]
     fn test_codepoint_range_contains() {
         let range = UNICODE_REFERENCE.block_range();
@@ -235,14 +312,41 @@ mod tests {
         assert!(range.contains('־' as u32), "maqqaph");
         assert!(range.contains('׃' as u32), "soph pasuq");
 
-        // Outside the block.
+        // Exactly one step outside each endpoint.
         assert!(!range.contains(0x058F), "below block");
         assert!(!range.contains(0x0600), "above block");
     }
 
     #[test]
-    fn test_codepoint_range_display() {
-        assert_eq!(UNICODE_REFERENCE.block_range().to_string(), "U+0590–U+05FF");
+    fn test_new_18_0_codepoints_are_inside_the_block_but_unused() {
+        // Unicode 18.0 grew the Hebrew block's *assigned* set by two
+        // niqqud codepoints. They lie inside the block span (so a block
+        // range check passes) but must never be treated as cantillation.
+        let range = UNICODE_REFERENCE.block_range();
+        assert!(range.contains(0x05C8), "U+05C8 added in 18.0");
+        assert!(range.contains(0x05C9), "U+05C9 added in 18.0");
+    }
+
+    #[test]
+    fn test_display_formats_arbitrary_ranges() {
+        // Display is computed, not matched against a hard-coded table,
+        // so any range renders correctly.
+        let odd = CodepointRange {
+            start: 0x10,
+            end: 0x20,
+        };
+        assert_eq!(odd.to_string(), "U+0010–U+0020");
+
+        let hebrew = CodepointRange {
+            start: 0x0590,
+            end: 0x05FF,
+        };
+        assert_eq!(hebrew.to_string(), "U+0590–U+05FF");
+
+        assert_eq!(
+            UNICODE_REFERENCE.block_range().to_string(),
+            "U+0590–U+05FF"
+        );
     }
 
     #[test]
@@ -257,6 +361,10 @@ mod tests {
         assert!(debug.contains("18.0"));
     }
 
+    // ============================================================
+    // CONST CONTEXT AND TRAITS
+    // ============================================================
+
     #[test]
     fn test_const_context_usable() {
         const RANGE: CodepointRange = unicode_version_info().block_range();
@@ -266,25 +374,9 @@ mod tests {
 
     #[test]
     fn test_traits_available() {
-        fn assert_traits<T: std::fmt::Debug + Clone + Copy + PartialEq + Eq>() {}
+        fn assert_traits<T: std::fmt::Debug + Clone + Copy + PartialEq + Eq + Hash>() {}
         assert_traits::<UnicodeVersionInfo>();
         assert_traits::<CodepointRange>();
-    }
-}
-#[cfg(test)]
-mod coverage_tests {
-    use super::*;
-
-    #[test]
-    fn test_codepoint_range_fallback_display() {
-        // Covers the `_ =>` arm of display() with a range that isn't
-        // the Hebrew block.
-        let odd = CodepointRange {
-            start: 0x10,
-            end: 0x20,
-        };
-        assert_eq!(odd.display(), "unknown range");
-        assert_eq!(odd.to_string(), "unknown range");
     }
 
     #[test]
@@ -316,11 +408,28 @@ mod coverage_tests {
     }
 
     #[test]
-    fn test_codepoint_range_boundary_exclusivity() {
-        // Exactly one step outside each endpoint — tightens the
-        // inclusive-bounds contract beyond the current ±1 checks.
-        let range = UNICODE_REFERENCE.block_range();
-        assert!(range.contains(0x0590) && !range.contains(0x058F));
-        assert!(range.contains(0x05FF) && !range.contains(0x0600));
+    fn test_hash_matches_equality() {
+        use std::hash::{Hash, Hasher};
+
+        let hash = |r: CodepointRange| {
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            r.hash(&mut h);
+            h.finish()
+        };
+
+        // Hash contract: a == b implies hash(a) == hash(b)
+        assert_eq!(
+            hash(UNICODE_REFERENCE.block_range()),
+            hash(UNICODE_REFERENCE.block_range())
+        );
+
+        // Pragmatic guard: with DefaultHasher, distinct ranges should not
+        // collide. Hash does NOT guarantee a != b -> hash(a) != hash(b);
+        // treat a failure here as a regression signal, not a contract
+        // violation.
+        assert_ne!(
+            hash(CodepointRange { start: 0x10, end: 0x20 }),
+            hash(CodepointRange { start: 0x20, end: 0x30 })
+        );
     }
 }

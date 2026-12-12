@@ -348,10 +348,7 @@ mod test_derived_traits {
     //Hash)
 }
 #[cfg(test)]
-mod test_struct_sentence_context {
-
-}
-
+mod test_struct_sentence_context {}
 
 #[cfg(test)]
 mod test_impl_sentence_context {

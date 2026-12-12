@@ -1,8 +1,11 @@
 //! This module defines all errors that can be returned by:
-//! - [`crate::SentenceContext::new()`](crate::SentenceContext::new()) - Input validation
-//! - [`crate::SentenceContext::try_derive_context()`](crate::SentenceContext::try_derive_context) - Context derivation
-//! - [`crate::Tier::try_from()`](crate::Tier::try_from) - Numeric conversion
+//! - [`SentenceContext::new`][new] - Input validation
+//! - [`SentenceContext::try_derive_context`][derive] - Context derivation
+//! - [`Tier::try_from`][tier] - Numeric conversion
 //!
+//! [new]: crate::SentenceContext::new
+//! [derive]: crate::SentenceContext::try_derive_context
+//! [tier]: crate::Tier::try_from
 
 use thiserror::Error;
 
@@ -27,11 +30,11 @@ use thiserror::Error;
 ///
 /// | Variant | Triggered When |
 /// |---------|----------------|
-/// | `EmptySentence` | Input is empty or contains only whitespace |
+/// | `EmptySentence` | Input is empty |
 /// | `InvalidCharacter` | Contains characters outside the allowed set |
 /// | `MultipleLines` | Input contains newline characters |
 /// | `SentenceTooLong` | Input exceeds maximum character limit |
-/// | `StartsWithNonConsonant` | First non-whitespace char is not a Hebrew consonant |
+/// | `StartsWithNonConsonant` | First character is not a Hebrew consonant |
 /// | `StartsWithFinalForm` | First char is a final-form letter (ך, ם, ן, ף, ץ) |
 ///
 /// ## Context Derivation Errors
@@ -41,13 +44,13 @@ use thiserror::Error;
 /// | `AmbiguousData` | Contradictory accent evidence for context derivation |
 /// | `InsufficientData` | Insufficient accent evidence for context derivation |
 ///
-/// The `DerivationFailed` error indicates that automatic context derivation could not
-/// determine whether a sentence follows prosaic or poetic accent conventions:
+/// Context derivation examines the cantillation accents of a sentence and
+/// classifies it as prosaic or poetic. Two outcomes prevent a verdict:
 ///
 /// - **AmbiguousData**: Both prose-exclusive and poetry-exclusive accents found
-/// - **InsufficientData**: Only shared/common accents present (e.g., Atnach, Silluq)
+/// - **InsufficientData**: Only shared/common accents present (e.g. Atnach, Silluq)
 ///
-/// (See [`crate::SentenceContext::try_derive_context()`] for implementation details.)
+/// (See [`SentenceContext::try_derive_context()`][derive] for implementation details.)
 ///
 /// # Allowed Characters
 ///
@@ -61,6 +64,7 @@ use thiserror::Error;
 /// - **Space-like Characters**:
 ///   - SPACE *(U+0020)*
 ///   - NO-BREAK SPACE *(U+00A0)*
+///   - ZERO WIDTH SPACE *(U+200B)*
 ///   - THIN SPACE *(U+2009)*
 ///   - MEDIUM MATHEMATICAL SPACE *(U+205F)*
 ///   - IDEOGRAPHIC SPACE *(U+3000)*
@@ -69,6 +73,8 @@ use thiserror::Error;
 ///   - RLM: Right-to-Left Mark *(U+200F)*
 /// - **Punctuation**:
 ///   - Vertical Bar *(U+007C)* - Alternative Paseq representation
+///   - Colon *(U+003A)* - Alternative Sof Pasuq representation
+///   - Hyphen-minus *(U+002D)* - Alternative Maqqaph representation
 ///
 #[derive(Error, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SentenceContextError {
@@ -78,7 +84,7 @@ pub enum SentenceContextError {
     ///
     /// # Valid Characters
     ///
-    /// See [module-level documentation] for the complete list.
+    /// See [module-level documentation][self] for the complete list.
     ///
     /// # Example
     ///
@@ -87,7 +93,7 @@ pub enum SentenceContextError {
     ///
     /// let result = SentenceContext::new("שלוםabc", Context::Prosaic);
     ///
-    /// // Note: idx is a byte0index, not a character index
+    /// // Note: idx is a byte index, not a character index
     /// assert!(matches!(result, Err(SentenceContextError::InvalidCharacter(c, idx))
     ///                  if c == 'a' && idx == 8));
     /// ```
@@ -144,12 +150,15 @@ pub enum SentenceContextError {
     #[error("Sentence must be a single line")]
     MultipleLines,
 
-    /// The first non-whitespace character is not a valid Hebrew consonant.
+    /// The first character is not a valid Hebrew consonant.
+    ///
+    /// The first character is inspected as-is: leading whitespace,
+    /// niqqud, punctuation, or control characters are all rejected.
     ///
     /// # Resolution
     ///
-    /// Ensure the sentence begins with a normal Hebrew consonant (not niqqud, punctuation,
-    /// or control characters). Leading whitespace is automatically skipped.
+    /// Ensure the sentence begins with a normal Hebrew consonant
+    /// (e.g. trim leading whitespace before constructing).
     ///
     /// # Example
     ///
@@ -160,6 +169,10 @@ pub enum SentenceContextError {
     /// let result = SentenceContext::new("\u{05B0}שלום", Context::Prosaic);
     /// assert!(matches!(result, Err(SentenceContextError::StartsWithNonConsonant(c))
     ///                  if c == '\u{05B0}'));
+    ///
+    /// // Invalid: leading whitespace is rejected, not skipped
+    /// let result = SentenceContext::new(" שלום", Context::Prosaic);
+    /// assert!(matches!(result, Err(SentenceContextError::StartsWithNonConsonant(' '))));
     ///
     /// // Valid: consonant at start
     /// let valid = SentenceContext::new("שׁלוֹם", Context::Prosaic);
@@ -208,7 +221,7 @@ pub enum SentenceContextError {
     /// let result = SentenceContext::new("סאלה֔ים אמ֘ר אל֥י דוּ־י֑חד", Context::Prosaic);
     /// let stc = result.unwrap();
     ///
-    /// // try_derive_context() on an instance  of a SentenceContext, only looks at the sentence part
+    /// // try_derive_context() on an instance of a SentenceContext, only looks at the sentence part
     /// assert_eq!(stc.try_derive_context(), Err(SentenceContextError::AmbiguousData));
     /// ```
     #[error("Conflicting prose and poetic accents detected; context is ambiguous")]
@@ -250,21 +263,190 @@ pub enum TierError {
     /// # Valid Range
     ///
     /// | Value | Tier  | Note |
-    /// |-------|------ |------|
-    /// | 1     | Tier1 |
-    /// | 2     | Tier2 |
-    /// | 3     | Tier3 |
-    /// | 4     | Tier4 | Does not exist in Poetry context
+    /// |-------|-------|------|
+    /// | 1     | Tier1 | |
+    /// | 2     | Tier2 | |
+    /// | 3     | Tier3 | |
+    /// | 4     | Tier4 | Does not exist in Poetry context |
     #[error("Invalid Tier value: {} (valid range: 1-4)", .0)]
     InvalidTier(u8),
 }
 
 #[cfg(test)]
-mod sentence_context_error_trait_tests {
+mod tests {
     use super::*;
+    use crate::Tier;
+
+    // ============================================================
+    // DISPLAY FORMATTING — SentenceContextError
+    // ============================================================
 
     #[test]
-    fn debug_tests() {
+    fn test_invalid_character_formatting() {
+        let err = SentenceContextError::InvalidCharacter('@', 5);
+
+        assert_eq!(
+            err.to_string(),
+            "Invalid character '@' at index 5: only Hebrew, Meteg Layout Control Characters, Vertical Bar and whitespace allowed"
+        );
+        assert_eq!(err, SentenceContextError::InvalidCharacter('@', 5));
+
+        // Different index should not be equal
+        assert_ne!(err, SentenceContextError::InvalidCharacter('@', 6));
+
+        // Different char should not be equal
+        assert_ne!(err, SentenceContextError::InvalidCharacter('$', 5));
+    }
+
+    #[test]
+    fn test_empty_sentence_formatting() {
+        let err = SentenceContextError::EmptySentence;
+        assert_eq!(err.to_string(), "Sentence cannot be empty");
+        assert_eq!(err, SentenceContextError::EmptySentence);
+    }
+
+    #[test]
+    fn test_multiple_lines_formatting() {
+        let err = SentenceContextError::MultipleLines;
+        assert_eq!(err.to_string(), "Sentence must be a single line");
+        assert_eq!(err, SentenceContextError::MultipleLines);
+    }
+
+    #[test]
+    fn test_starts_with_non_consonant_formatting() {
+        let sheva = '\u{05B0}'; // Sheva (U+05B0)
+        let err = SentenceContextError::StartsWithNonConsonant(sheva);
+
+        assert_eq!(
+            err.to_string(),
+            "Sentence must start with a Hebrew consonant, found '\u{05B0}'"
+        );
+        assert_eq!(err, SentenceContextError::StartsWithNonConsonant('\u{05B0}'));
+
+        // Test with space (valid space char mid-sentence, but not a consonant)
+        let space_err = SentenceContextError::StartsWithNonConsonant(' ');
+        assert_eq!(
+            space_err.to_string(),
+            "Sentence must start with a Hebrew consonant, found ' '"
+        );
+    }
+
+    #[test]
+    fn test_starts_with_final_form_formatting() {
+        let finals = ['ך', 'ם', 'ן', 'ף', 'ץ'];
+
+        for &final_char in &finals {
+            let err = SentenceContextError::StartsWithFinalForm(final_char);
+            let expected = format!(
+                "Final-form letter '{}' cannot appear at sentence start",
+                final_char
+            );
+
+            assert_eq!(err.to_string(), expected);
+            assert_eq!(err, SentenceContextError::StartsWithFinalForm(final_char));
+        }
+    }
+
+    #[test]
+    fn test_sentence_too_long_formatting() {
+        let err = SentenceContextError::SentenceTooLong(1000, 1500);
+        let expected = "Sentence contains too many characters; allowed: '1000', actual: '1500'";
+
+        assert_eq!(err.to_string(), expected);
+        assert_eq!(err, SentenceContextError::SentenceTooLong(1000, 1500));
+
+        // Different limits should not be equal
+        assert_ne!(err, SentenceContextError::SentenceTooLong(1000, 2000));
+        assert_ne!(err, SentenceContextError::SentenceTooLong(500, 1500));
+    }
+
+    #[test]
+    fn test_error_messages_contain_meaningful_info() {
+        // InvalidCharacter should include the character and index
+        let msg = SentenceContextError::InvalidCharacter('!', 42).to_string();
+        assert!(msg.contains('!'));
+        assert!(msg.contains("42"));
+
+        // StartsWithFinalForm should include the character
+        let msg = SentenceContextError::StartsWithFinalForm('ם').to_string();
+        assert!(msg.contains('ם'));
+
+        // Every variant renders a non-empty, sensible message
+        let errors = [
+            SentenceContextError::InvalidCharacter('x', 0),
+            SentenceContextError::EmptySentence,
+            SentenceContextError::MultipleLines,
+            SentenceContextError::StartsWithNonConsonant(' '),
+            SentenceContextError::StartsWithFinalForm('ץ'),
+            SentenceContextError::AmbiguousData,
+            SentenceContextError::InsufficientData,
+            SentenceContextError::SentenceTooLong(7000, 7001),
+        ];
+        for e in errors {
+            let s = e.to_string();
+            assert!(s.len() > 5, "suspiciously short message: {s:?}");
+        }
+    }
+
+    // ============================================================
+    // DISPLAY FORMATTING — TierError
+    // ============================================================
+
+    #[test]
+    fn test_tier_error_formatting() {
+        let err = TierError::InvalidTier(5);
+        assert_eq!(err.to_string(), "Invalid Tier value: 5 (valid range: 1-4)");
+        assert_eq!(err, TierError::InvalidTier(5));
+    }
+
+    #[test]
+    fn test_all_invalid_values_render() {
+        for val in [0u8, 5, 10, 255] {
+            let err = TierError::InvalidTier(val);
+            assert!(err.to_string().contains(&val.to_string()));
+        }
+    }
+
+    #[test]
+    fn equality_against_real_conversion_failure() {
+        let err = Tier::try_from(42u8).unwrap_err();
+        assert_eq!(err, TierError::InvalidTier(42));
+        assert_ne!(err, TierError::InvalidTier(43));
+    }
+}
+
+#[cfg(test)]
+mod trait_tests {
+    use super::*;
+    use std::collections::HashSet;
+    use std::hash::{DefaultHasher, Hash, Hasher};
+
+    fn get_hash<T: Hash>(t: &T) -> u64 {
+        let mut s = DefaultHasher::new();
+        t.hash(&mut s);
+        s.finish()
+    }
+
+    // ============================================================
+    // std::error::Error
+    // ============================================================
+
+    #[test]
+    fn both_enums_implement_std_error() {
+        fn assert_error<E: std::error::Error>(_: &E) {}
+        assert_error(&SentenceContextError::EmptySentence);
+        assert_error(&TierError::InvalidTier(6));
+    }
+
+    // ============================================================
+    // Debug
+    // ============================================================
+
+    #[test]
+    fn debug_output_contains_variant() {
+        let dbg = format!("{:?}", TierError::InvalidTier(8));
+        assert!(dbg.contains("InvalidTier"), "unexpected Debug output: {dbg}");
+
         assert_eq!(
             format!("{:?}", SentenceContextError::InvalidCharacter('a', 100)),
             "InvalidCharacter('a', 100)"
@@ -298,361 +480,104 @@ mod sentence_context_error_trait_tests {
             "InsufficientData"
         );
     }
-}
-
-#[cfg(test)]
-mod sentence_error_tests {
-    use super::*;
-    use std::collections::hash_map::DefaultHasher;
-    use std::hash::{Hash, Hasher};
-
-    /// Helper to compute hash for testing Hash trait
-    fn get_hash<T: Hash>(t: &T) -> u64 {
-        let mut s = DefaultHasher::new();
-        t.hash(&mut s);
-        s.finish()
-    }
 
     #[test]
-    fn test_invalid_character_formatting() {
-        let err = SentenceContextError::InvalidCharacter('@', 5);
+    fn debug_escapes_non_printable_chars() {
+        let err = SentenceContextError::InvalidCharacter('\u{200F}', 10); // RLM mark
+        let debug_str = format!("{:?}", err);
 
-        assert_eq!(
-            err.to_string(),
-            "Invalid character '@' at index 5: only Hebrew, Meteg Layout Control Characters, Vertical Bar and whitespace allowed"
+        assert!(debug_str.contains("InvalidCharacter"));
+        assert!(
+            debug_str.contains("\\u{200F}") || debug_str.contains("\\u{200f}"),
+            "Debug output should contain escaped unicode: {}",
+            debug_str
         );
-        assert_eq!(err, SentenceContextError::InvalidCharacter('@', 5));
+        assert!(debug_str.contains("10"));
+    }
 
-        // Different index should not be equal
-        assert_ne!(err, SentenceContextError::InvalidCharacter('@', 6));
+    // ============================================================
+    // Clone / Copy
+    // ============================================================
 
-        // Different char should not be equal
-        assert_ne!(err, SentenceContextError::InvalidCharacter('$', 5));
+    #[test]
+    fn clone_and_copy_semantics() {
+        // SentenceContextError: Copy — original stays usable after assignment
+        let original = SentenceContextError::InvalidCharacter('א', 0);
+        let copied = original;
+        let cloned = original.clone();
+        assert_eq!(copied, cloned);
+        assert_eq!(cloned, original);
+
+        // TierError: same contract
+        let tier = TierError::InvalidTier(3);
+        let copied = tier;
+        assert_eq!(copied, tier);
+        assert_eq!(tier.clone(), tier);
+    }
+
+    // ============================================================
+    // PartialEq / Eq
+    // ============================================================
+
+    #[test]
+    fn implements_eq() {
+        fn assert_eq_trait<T: Eq>(_: &T) {}
+        assert_eq_trait(&SentenceContextError::EmptySentence);
+        assert_eq_trait(&TierError::InvalidTier(1));
     }
 
     #[test]
-    fn test_empty_sentence_formatting() {
-        let err = SentenceContextError::EmptySentence;
-        assert_eq!(err.to_string(), "Sentence cannot be empty");
+    fn equality_and_inequality() {
+        assert_eq!(TierError::InvalidTier(0), TierError::InvalidTier(0));
+        assert_ne!(TierError::InvalidTier(5), TierError::InvalidTier(255));
 
-        // Unit variants should be equal to themselves
-        assert_eq!(err, SentenceContextError::EmptySentence);
-    }
-
-    #[test]
-    fn test_multiple_lines_formatting() {
-        let err = SentenceContextError::MultipleLines;
-        assert_eq!(err.to_string(), "Sentence must be a single line");
-        assert_eq!(err, SentenceContextError::MultipleLines);
-    }
-
-    #[test]
-    fn test_starts_with_non_consonant_formatting() {
-        let sheva = '\u{05B0}'; // Sheva (U+05B0)
-        let err = SentenceContextError::StartsWithNonConsonant(sheva);
-
-        assert_eq!(
-            err.to_string(),
-            "Sentence must start with a Hebrew consonant, found '\u{05B0}'"
-        );
-        assert_eq!(
-            err,
-            SentenceContextError::StartsWithNonConsonant('\u{05B0}')
-        );
-
-        // Test with space (valid space char but not a consonant)
-        let space_err = SentenceContextError::StartsWithNonConsonant(' ');
-        assert_eq!(
-            space_err.to_string(),
-            "Sentence must start with a Hebrew consonant, found ' '"
-        );
-    }
-
-    #[test]
-    fn test_starts_with_final_form_formatting() {
-        // Test all five final forms
-        let finals = ['ך', 'ם', 'ן', 'ף', 'ץ'];
-
-        for &final_char in &finals {
-            let err = SentenceContextError::StartsWithFinalForm(final_char);
-            let expected = format!(
-                "Final-form letter '{}' cannot appear at sentence start",
-                final_char
-            );
-
-            assert_eq!(err.to_string(), expected);
-            assert_eq!(err, SentenceContextError::StartsWithFinalForm(final_char));
-        }
-    }
-
-    // #[test]
-    // fn test_derivation_failed_formatting() {
-    //     let reason = "Ambiguous accents";
-    //     let err = SentenceContextError::DerivationFailed(reason);
-
-    //     assert_eq!(err.to_string(), "Derivation failed: Ambiguous accents");
-    //     assert_eq!(
-    //         err,
-    //         SentenceContextError::DerivationFailed("Ambiguous accents")
-    //     );
-
-    //     // Different messages should not be equal
-    //     assert_ne!(
-    //         err,
-    //         SentenceContextError::DerivationFailed("Different reason")
-    //     );
-
-    //     // Same message (same &'static str pointer) should be equal
-    //     assert_eq!(
-    //         err,
-    //         SentenceContextError::DerivationFailed("Ambiguous accents")
-    //     );
-    // }
-
-    #[test]
-    fn test_clone_and_copy() {
-        // Verify Clone works
-        let err = SentenceContextError::InvalidCharacter('א', 0);
-        let cloned = err.clone();
-        assert_eq!(err, cloned);
-
-        // Verify Copy works (by using it twice without move error)
-        let _first_use = SentenceContextError::EmptySentence;
-        let _second_use = SentenceContextError::EmptySentence; // This would fail if not Copy
-    }
-
-    #[test]
-    fn test_hash_consistency() {
-        // Identical errors MUST produce the same hash (Hash contract)
-        let err1 = SentenceContextError::InvalidCharacter('!', 0);
-        let err2 = SentenceContextError::InvalidCharacter('!', 0);
-        assert_eq!(get_hash(&err1), get_hash(&err2));
-
-        // Distinct variants produce different hashes in practice
-        // Note: Hash collisions are theoretically possible but astronomically unlikely here
         let h_empty = get_hash(&SentenceContextError::EmptySentence);
-        let h_multiline = get_hash(&SentenceContextError::MultipleLines);
-        let err_invalid = get_hash(&SentenceContextError::InvalidCharacter('@', 0));
+        let h_multi = get_hash(&SentenceContextError::MultipleLines);
+        let h_invalid = get_hash(&SentenceContextError::InvalidCharacter('@', 0));
 
-        // These assertions are pragmatic guards, not contract requirements.
-        // Hash only guarantees: a == b → hash(a) == hash(b)
-        // It does NOT guarantee: a != b → hash(a) != hash(b)
-        //
-        // With DefaultHasher on such a small, well-separated error space,
-        // we expect no collisions, so these are reasonable regression checks.
         assert_ne!(
-            h_empty, h_multiline,
+            h_empty, h_multi,
             "distinct variants should hash differently"
         );
         assert_ne!(
-            h_empty, err_invalid,
+            h_empty, h_invalid,
             "distinct variants should hash differently"
         );
         assert_ne!(
-            h_multiline, err_invalid,
+            h_multi, h_invalid,
             "distinct variants should hash differently"
         );
 
         // Same character at different indices must produce different hashes
-        // (the tuple (char, usize) differs, so Hash impl should reflect that)
         assert_ne!(
             get_hash(&SentenceContextError::InvalidCharacter('@', 0)),
             get_hash(&SentenceContextError::InvalidCharacter('@', 1))
         );
     }
 
-    #[test]
-    fn test_debug_trait() {
-        let err = SentenceContextError::InvalidCharacter('\u{200F}', 10); // RLM mark
-        let debug_str = format!("{:?}", err);
-        println!("test_debug_trait: {}", debug_str);
+    // ============================================================
+    // Hash
+    // ============================================================
 
-        // Debug output should contain the variant name and data
-        assert!(debug_str.contains("InvalidCharacter"));
-
-        // U+200F may be displayed as escaped unicode - accept both upper/lowercase
-        assert!(
-            debug_str.contains("\\u{200F}") || debug_str.contains("\\u{200f}"),
-            "Debug output should contain escaped unicode: {}",
-            debug_str
-        );
-
-        assert!(debug_str.contains("10"));
-    }
-
-    #[test]
-    fn test_error_conversion_to_string() {
-        // Ensure .to_string() works on all variants
-        let errors = vec![
-            SentenceContextError::InvalidCharacter('x', 0),
-            SentenceContextError::EmptySentence,
-            SentenceContextError::MultipleLines,
-            SentenceContextError::StartsWithNonConsonant(' '),
-            SentenceContextError::StartsWithFinalForm('ץ'),
-            SentenceContextError::AmbiguousData,
-            SentenceContextError::InsufficientData,
-        ];
-
-        for e in errors {
-            let s = e.to_string();
-            assert!(!s.is_empty());
-            assert!(s.len() > 5); // Sanity check
-        }
-    }
-
-    // #[test]
-    // fn test_error_message_contains_meaningful_info() {
-    //     // InvalidCharacter should include the character and index
-    //     let err = SentenceContextError::InvalidCharacter('!', 42);
-    //     let msg = err.to_string();
-    //     assert!(msg.contains('!'));
-    //     assert!(msg.contains("42"));
-
-    //     // StartsWithFinalForm should include the character
-    //     let err = SentenceContextError::StartsWithFinalForm('ם');
-    //     let msg = err.to_string();
-    //     assert!(msg.contains('ם'));
-
-    //     // DerivationFailed should include the reason
-    //     let err = SentenceContextError::DerivationFailed("No unique markers");
-    //     let msg = err.to_string();
-    //     assert!(msg.contains("No unique markers"));
-    // }
-
-    #[test]
-    fn test_sentence_too_long_formatting() {
-        let err = SentenceContextError::SentenceTooLong(1000, 1500);
-        let expected = "Sentence contains too many characters; allowed: '1000', actual: '1500'";
-
-        assert_eq!(err.to_string(), expected);
-        assert_eq!(err, SentenceContextError::SentenceTooLong(1000, 1500));
-
-        // Different limits should not be equal
-        assert_ne!(err, SentenceContextError::SentenceTooLong(1000, 2000));
-        assert_ne!(err, SentenceContextError::SentenceTooLong(500, 1500));
-    }
-
-    #[test]
-    fn test_tier_error_formatting() {
-        let err = TierError::InvalidTier(5);
-        assert_eq!(err.to_string(), "Invalid Tier value: 5 (valid range: 1-4)");
-        assert_eq!(err, TierError::InvalidTier(5));
-    }
-
-    #[test]
-    fn test_tier_error_distinct_values() {
-        // Different values should produce different errors
-        let err5 = TierError::InvalidTier(5);
-        let err6 = TierError::InvalidTier(6);
-        assert_ne!(err5, err6);
-    }
-
-    #[test]
-    fn test_tier_error_hash() {
-        // Hash should differ based on value
-        let h5 = get_hash(&TierError::InvalidTier(5));
-        let h6 = get_hash(&TierError::InvalidTier(6));
-        assert_ne!(h5, h6);
-    }
-
-    #[test]
-    fn test_all_invalid_values() {
-        for val in [0u8, 5, 10, 255] {
-            let err = TierError::InvalidTier(val);
-            assert!(err.to_string().contains(&val.to_string()));
-        }
-    }
-}
-
-// TEMPLATE +++++++++++++++++++++++++++++++++++++++++
-
-#[cfg(test)]
-mod tier_error_trait_tests {
-    use super::*;
-    use crate::Tier;
-    use std::{
-        collections::HashSet,
-        hash::{DefaultHasher, Hash, Hasher},
-    };
-
-    #[test]
-    fn error_displays_correct_messages() {
-        assert_eq!(
-            TierError::InvalidTier(8).to_string(),
-            "Invalid Tier value: 8 (valid range: 1-4)"
-        );
-    }
-
-    //Error trait
-    #[test]
-    fn implements_std_error() {
-        fn assert_error<E: std::error::Error>(_: &E) {}
-        assert_error(&TierError::InvalidTier(6));
-    }
-
-    // Debug trait
-    #[test]
-    fn debug_output_contains_variant() {
-        let dbg = format!("{:?}", TierError::InvalidTier(8));
-        assert!(
-            dbg.contains("InvalidTier"),
-            "unexpected Debug output: {dbg}"
-        );
-    }
-    // Clone/Copy trait
-    #[test]
-    fn clone_and_copy_semantics() {
-        let original = TierError::InvalidTier(3);
-        let copied = original; // Copy: moved AND original still valid
-        let cloned = original.clone();
-        assert_eq!(copied, original);
-        assert_eq!(cloned, original);
-    }
-    #[test]
-    fn copied_value_is_fully_usable() {
-        fn describe(e: TierError) -> String {
-            e.to_string()
-        }
-        let err = TierError::InvalidTier(6);
-        let copy = err; // implicit copy
-        assert_eq!(describe(copy), describe(err));
-    }
-
-    // PartialEq/Eq trait
-    #[test]
-    fn partial_eq_works() {
-        assert_eq!(TierError::InvalidTier(0), TierError::InvalidTier(0));
-        assert_ne!(TierError::InvalidTier(5), TierError::InvalidTier(255));
-        assert_ne!(TierError::InvalidTier(0), TierError::InvalidTier(255));
-    }
-    // Eq
-    #[test]
-    fn implements_eq() {
-        fn assert_eq_trait<T: Eq>(_: &T) {}
-        assert_eq_trait(&TierError::InvalidTier(1));
-    }
-    #[test]
-    fn equality_against_real_conversion_failure() {
-        let err = Tier::try_from(42u8).unwrap_err();
-        assert_eq!(err, TierError::InvalidTier(42));
-        assert_ne!(err, TierError::InvalidTier(43));
-    }
-
-    // Hash trait
     #[test]
     fn hash_matches_equality() {
-        let hash = |e: TierError| {
-            let mut h = DefaultHasher::new();
-            e.hash(&mut h);
-            h.finish()
-        };
+        // Hash contract: a == b implies hash(a) == hash(b)
         assert_eq!(
-            hash(TierError::InvalidTier(1)),
-            hash(TierError::InvalidTier(1))
+            get_hash(&SentenceContextError::InvalidCharacter('!', 0)),
+            get_hash(&SentenceContextError::InvalidCharacter('!', 0))
         );
+        assert_eq!(
+            get_hash(&TierError::InvalidTier(1)),
+            get_hash(&TierError::InvalidTier(1))
+        );
+
+        // Pragmatic guard: with DefaultHasher on this small error space
+        // we expect no collisions. Hash does NOT guarantee
+        // a != b → hash(a) != hash(b), so treat a failure here as a
+        // regression signal, not a contract violation.
         assert_ne!(
-            hash(TierError::InvalidTier(1)),
-            hash(TierError::InvalidTier(2))
+            get_hash(&TierError::InvalidTier(1)),
+            get_hash(&TierError::InvalidTier(2))
         );
     }
 
@@ -663,5 +588,11 @@ mod tier_error_trait_tests {
         set.insert(TierError::InvalidTier(1)); // duplicate ignored
         assert_eq!(set.len(), 1);
         assert!(set.contains(&TierError::InvalidTier(1)));
+
+        let mut errs = HashSet::new();
+        errs.insert(SentenceContextError::EmptySentence);
+        errs.insert(SentenceContextError::MultipleLines);
+        errs.insert(SentenceContextError::EmptySentence);
+        assert_eq!(errs.len(), 2);
     }
 }

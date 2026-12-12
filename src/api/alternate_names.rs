@@ -1,5 +1,4 @@
-/// Optional alternate naming for an accent.
-/// Absence of an alternate naming is expressed via `Option<AlternateNames>`.
+/// Alternate naming — (absence is expressed via `Option<T>`)
 ///
 /// For some accents the *Biblia Hebraica Stuttgartensia* (BHS)
 /// indicates an alternate spelling or name variant.
